@@ -1,4 +1,4 @@
-# Vigil Parfums: tienda online con Square + Netlify + PostgreSQL + Namecheap
+  # Vigil Parfums: tienda online con Square + Netlify + PostgreSQL + Namecheap
 
 ## Estructura
 
@@ -17,19 +17,16 @@ scripts/
   productos-iniciales.json     Productos de ejemplo para el seed
 ```
 
-## 1. Base de datos (Neon PostgreSQL, gratis)
+## 1. Base de datos (Netlify DB)
 
-1. Crea tu cuenta en <https://neon.tech> y crea un proyecto.
-2. Copia la **Connection string**, que se ve así: `postgresql://...neon.tech/neondb?sslmode=require`.
-3. En esta carpeta:
+La tienda usa la base nativa de Netlify (PostgreSQL de Neon).
 
-```bash
-npm install
-cp .env.example .env        # pega tu DATABASE_URL y elige un ADMIN_PASSWORD
-npm run db:seed             # crea la tabla "products" y carga 18 perfumes de ejemplo
-```
+1. En Netlify, entra a **Extensions → Neon** y activa la base para el sitio. Netlify crea sola la variable `NETLIFY_DATABASE_URL`.
+2. Listo. **La primera vez que alguien abre la tienda, la app crea la tabla `products` y carga los 18 perfumes iniciales.** Si la tabla ya existe, no toca nada.
 
-> También puedes usar **Netlify DB** (Netlify → Extensions → Neon). Netlify crea la variable `NETLIFY_DATABASE_URL` y el código la detecta solo.
+Si prefieres crearla a mano, pega [scripts/schema.sql](scripts/schema.sql) en el SQL Editor de la base.
+
+**Para trabajar en tu computadora:** pon la cadena de conexión como `DATABASE_URL` en tu `.env` (Netlify → base de datos → *Connection string*). Luego corre `npm run local`. Sin esa variable, el servidor local guarda los productos en `.data/productos.json`.
 
 ## 2. Administrar productos
 
@@ -54,7 +51,7 @@ Entra a `https://tudominio.com/admin.html` con tu `ADMIN_PASSWORD`. Desde ahí p
 
 | Variable | Valor |
 |---|---|
-| `DATABASE_URL` | connection string de Neon |
+| `NETLIFY_DATABASE_URL` | la crea Netlify DB sola (no la edites) |
 | `ADMIN_PASSWORD` | contraseña larga para el panel |
 | `SQUARE_ACCESS_TOKEN` | tu token |
 | `SQUARE_LOCATION_ID` | tu location ID |

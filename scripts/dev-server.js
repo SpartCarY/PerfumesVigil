@@ -2,7 +2,7 @@
 //   npm run local   →  http://localhost:8888
 //
 // - Sirve public/ y ejecuta las funciones reales de netlify/functions (/api/*).
-// - Si .env tiene DATABASE_URL, usa tu base Neon real.
+// - Si .env tiene NETLIFY_DATABASE_URL o DATABASE_URL, usa esa base real.
 // - Si no, guarda los productos en .data/productos.json (solo para pruebas locales).
 const http = require("http");
 const fs = require("fs");
@@ -16,11 +16,12 @@ if (fs.existsSync(path.join(ROOT, ".env"))) process.loadEnvFile(path.join(ROOT, 
 if (!process.env.ADMIN_PASSWORD) process.env.ADMIN_PASSWORD = "admin123";
 process.env.SITE_URL = process.env.SITE_URL || `http://localhost:${PORT}`;
 
-const urlDb = process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL || "";
+const urlDb = process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL || "";
 const usaNeon = /^postgres(ql)?:\/\//.test(urlDb);
 if (!usaNeon) {
   if (urlDb) console.warn("  ⚠ DATABASE_URL en .env no parece una cadena de Neon válida (postgresql://...). Usando archivo local.");
   delete process.env.DATABASE_URL;
+  delete process.env.NETLIFY_DATABASE_URL;
   instalarBaseLocal();
 }
 
@@ -99,6 +100,7 @@ function instalarBaseLocal() {
   const local = {
     ...real,
     crearTabla: async () => {},
+    asegurarEsquema: async () => {},
     listar: async ({ incluirInactivos = false } = {}) => leer().filter((p) => incluirInactivos || p.activo).map(publico),
     obtener: async (id) => { const p = leer().find((x) => x.id === id); return p ? publico(p) : null; },
     obtenerVarios: async (ids) => leer().filter((p) => ids.includes(p.id) && p.activo),

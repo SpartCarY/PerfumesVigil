@@ -19,6 +19,7 @@ exports.handler = async (event) => {
   const metodo = event.httpMethod;
 
   try {
+    await db.asegurarEsquema();
     if (metodo === "GET") {
       if (id) {
         const p = await db.obtener(id);
@@ -61,6 +62,9 @@ exports.handler = async (event) => {
     return json(405, { error: "Método no permitido" });
   } catch (e) {
     console.error(e);
+    if (/DATABASE_URL/.test(e.message)) {
+      return json(500, { error: "La base de datos no está configurada (falta NETLIFY_DATABASE_URL en Netlify)" });
+    }
     return json(500, { error: "Error del servidor" });
   }
 };

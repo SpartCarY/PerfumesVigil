@@ -36,6 +36,7 @@ exports.handler = async (event) => {
 
   let productos;
   try {
+    await db.asegurarEsquema();
     productos = await db.obtenerVarios(items.map((i) => String(i.id)));
   } catch (e) {
     console.error(e);

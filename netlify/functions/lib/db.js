@@ -1,11 +1,14 @@
-// Acceso a PostgreSQL (Neon) — compartido por todas las funciones.
+// Acceso a la base de datos — compartido por todas las funciones.
+// En Netlify usa la base nativa (Netlify DB), que crea la variable NETLIFY_DATABASE_URL.
+// Fuera de Netlify (por ejemplo tu .env local) acepta DATABASE_URL.
 const { neon } = require("@neondatabase/serverless");
+const productosIniciales = require("../../../scripts/productos-iniciales.json");
 
 let client;
 function db() {
   if (!client) {
-    const url = process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL;
-    if (!url) throw new Error("Falta la variable DATABASE_URL");
+    const url = process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL;
+    if (!url) throw new Error("Falta la variable NETLIFY_DATABASE_URL o DATABASE_URL");
     client = neon(url);
   }
   return client;
@@ -29,6 +32,31 @@ async function crearTabla() {
       creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
       actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
+}
+
+// Prepara la base la primera vez: si la tabla no existe, la crea y carga el
+// catálogo inicial. Si ya existe no toca nada (aunque esté vacía a propósito).
+// Se ejecuta una sola vez por instancia de la función.
+let esquemaListo;
+function asegurarEsquema() {
+  if (!esquemaListo) {
+    esquemaListo = (async () => {
+      const [{ existe }] = await db()`SELECT to_regclass('public.products') IS NOT NULL AS existe`;
+      if (existe) return;
+      await crearTabla();
+      for (const raw of productosIniciales) {
+        const { producto, error } = validar(raw);
+        if (error) continue;
+        producto.id = slug(raw.id || producto.nombre);
+        await crear(producto);
+      }
+      console.log(`Base de datos inicializada con ${productosIniciales.length} productos`);
+    })().catch((e) => {
+      esquemaListo = null; // reintentar en la siguiente petición
+      throw e;
+    });
+  }
+  return esquemaListo;
 }
 
 
@@ -103,4 +131,4 @@ function slug(texto) {
     .slice(0, 60);
 }
 
-module.exports = { db, crearTabla, listar, obtener, obtenerVarios, crear, actualizar, eliminar, validar, slug };
+module.exports = { db, crearTabla, asegurarEsquema, listar, obtener, obtenerVarios, crear, actualizar, eliminar, validar, slug };
