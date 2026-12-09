@@ -5,7 +5,8 @@
   "description": "Tienda de perfumes con Square, Netlify y PostgreSQL (Neon)",
   "scripts": {
     "dev": "netlify dev",
-    "db:seed": "node --env-file=.env scripts/seed.js"
+    "db:seed": "node --env-file=.env scripts/seed.js",
+    "local": "node scripts/dev-server.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2"

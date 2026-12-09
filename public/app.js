@@ -79,7 +79,7 @@ function renderGrid() {
           <h3 class="card-title">${esc(p.nombre)}</h3>
           <p class="card-notes">${esc(p.notas)}</p>
           <div class="card-foot">
-            <span class="price">${fmt(p.precio)} <small>· ${p.ml} ml</small></span>
+            <span class="price">${fmt(p.precio)} <small>${p.ml} ml</small></span>
             <button class="add-btn" data-add="${esc(p.id)}">Agregar</button>
           </div>
         </div>
@@ -171,11 +171,13 @@ function openCart() {
   $("#drawer").classList.add("open");
   $("#drawer").setAttribute("aria-hidden", "false");
   $("#overlay").hidden = false;
+  document.body.classList.add("no-scroll");
 }
 function closeCart() {
   $("#drawer").classList.remove("open");
   $("#drawer").setAttribute("aria-hidden", "true");
   $("#overlay").hidden = true;
+  document.body.classList.remove("no-scroll");
 }
 $("#openCart").addEventListener("click", openCart);
 $("#closeCart").addEventListener("click", closeCart);

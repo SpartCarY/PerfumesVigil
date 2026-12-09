@@ -72,15 +72,15 @@ function render() {
   $("#rows").innerHTML = lista.length
     ? lista.map((p) => `
       <tr class="${p.activo ? "" : "hidden-row"}">
-        <td><div class="thumb" style="--c:${esc(p.color)}">${
+        <td class="td-thumb"><div class="thumb" style="--c:${esc(p.color)}">${
           p.imagen ? `<img src="${esc(p.imagen)}" alt="">` : bottleHTML(p, { label: false })
         }</div></td>
-        <td><div class="p-name">${esc(p.nombre)}</div><div class="p-notes">${esc(p.notas)}</div></td>
-        <td><span class="pill">${esc(p.categoria)}</span></td>
-        <td>${p.ml} ml</td>
-        <td><strong>${fmt(p.precio)}</strong></td>
-        <td><span class="status ${p.activo ? "" : "off"}">${p.activo ? "Visible" : "Oculto"}</span></td>
-        <td><div class="actions">
+        <td class="td-name"><div class="p-name">${esc(p.nombre)}</div><div class="p-notes">${esc(p.notas)}</div></td>
+        <td class="td-cat"><span class="pill">${esc(p.categoria)}</span><span class="ml-inline">${p.ml} ml</span></td>
+        <td class="td-ml">${p.ml} ml</td>
+        <td class="td-price"><strong>${fmt(p.precio)}</strong></td>
+        <td class="td-status"><span class="status ${p.activo ? "" : "off"}">${p.activo ? "Visible" : "Oculto"}</span></td>
+        <td class="td-act"><div class="actions">
           <button class="act" data-edit="${esc(p.id)}">Editar</button>
           <button class="act danger" data-del="${esc(p.id)}">Eliminar</button>
         </div></td>
@@ -138,13 +138,16 @@ function abrirForm(p = null) {
   $("#formDrawer").classList.add("open");
   $("#formDrawer").setAttribute("aria-hidden", "false");
   $("#formOverlay").hidden = false;
-  form.nombre.focus();
+  document.body.classList.add("no-scroll");
+  // En celular no abrimos el teclado de golpe: tapa la vista previa
+  if (window.matchMedia("(hover: hover)").matches) form.nombre.focus();
 }
 
 function cerrarForm() {
   $("#formDrawer").classList.remove("open");
   $("#formDrawer").setAttribute("aria-hidden", "true");
   $("#formOverlay").hidden = true;
+  document.body.classList.remove("no-scroll");
 }
 
 $("#newBtn").addEventListener("click", () => abrirForm());

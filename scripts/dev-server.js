@@ -1,0 +1,121 @@
+// Servidor local para probar la tienda sin Netlify CLI.
+//   npm run local   →  http://localhost:8888
+//
+// - Sirve public/ y ejecuta las funciones reales de netlify/functions (/api/*).
+// - Si .env tiene DATABASE_URL, usa tu base Neon real.
+// - Si no, guarda los productos en .data/productos.json (solo para pruebas locales).
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const ROOT = path.join(__dirname, "..");
+const PUBLIC = path.join(ROOT, "public");
+const PORT = Number(process.env.PORT) || 8888;
+
+if (fs.existsSync(path.join(ROOT, ".env"))) process.loadEnvFile(path.join(ROOT, ".env"));
+if (!process.env.ADMIN_PASSWORD) process.env.ADMIN_PASSWORD = "admin123";
+process.env.SITE_URL = process.env.SITE_URL || `http://localhost:${PORT}`;
+
+const urlDb = process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL || "";
+const usaNeon = /^postgres(ql)?:\/\//.test(urlDb);
+if (!usaNeon) {
+  if (urlDb) console.warn("  ⚠ DATABASE_URL en .env no parece una cadena de Neon válida (postgresql://...). Usando archivo local.");
+  delete process.env.DATABASE_URL;
+  instalarBaseLocal();
+}
+
+const funciones = {
+  products: require(path.join(ROOT, "netlify/functions/products.js")).handler,
+  checkout: require(path.join(ROOT, "netlify/functions/checkout.js")).handler,
+};
+
+const TIPOS = {
+  ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+  ".webp": "image/webp", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+};
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  try {
+    const m = url.pathname.match(/^\/api\/(products|checkout)(\/.*)?$/);
+    if (m) return await ejecutarFuncion(m[1], req, res, url);
+    servirArchivo(url.pathname, res);
+  } catch (e) {
+    console.error(e);
+    res.writeHead(500).end("Error del servidor");
+  }
+}).listen(PORT, () => {
+  console.log(`\n  Tienda:  http://localhost:${PORT}`);
+  console.log(`  Admin:   http://localhost:${PORT}/admin.html   (contraseña: ${process.env.ADMIN_PASSWORD === "admin123" ? "admin123" : "la de tu .env"})`);
+  console.log(`  Base:    ${usaNeon ? "Neon (DATABASE_URL)" : "archivo local .data/productos.json"}`);
+  if (!process.env.SQUARE_ACCESS_TOKEN) console.log("  Pagos:   sin credenciales de Square — el botón de pagar mostrará un aviso");
+  console.log("");
+});
+
+async function ejecutarFuncion(nombre, req, res, url) {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const r = await funciones[nombre]({
+    httpMethod: req.method,
+    path: url.pathname,
+    headers: req.headers, // Node ya los entrega en minúsculas
+    queryStringParameters: Object.fromEntries(url.searchParams),
+    body: body || null,
+  });
+  res.writeHead(r.statusCode, r.headers || {});
+  res.end(r.body);
+}
+
+function servirArchivo(ruta, res) {
+  const archivo = path.normalize(path.join(PUBLIC, decodeURIComponent(ruta === "/" ? "/index.html" : ruta)));
+  if (!archivo.startsWith(PUBLIC)) return res.writeHead(403).end();
+  fs.readFile(archivo, (err, buf) => {
+    if (err) return res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("No encontrado");
+    res.writeHead(200, { "Content-Type": TIPOS[path.extname(archivo).toLowerCase()] || "application/octet-stream" });
+    res.end(buf);
+  });
+}
+
+// Reemplaza las consultas SQL por un archivo JSON con la misma interfaz que lib/db.js.
+function instalarBaseLocal() {
+  const dbPath = path.join(ROOT, "netlify/functions/lib/db.js");
+  const real = require(dbPath);
+  const archivo = path.join(ROOT, ".data/productos.json");
+
+  if (!fs.existsSync(archivo)) {
+    fs.mkdirSync(path.dirname(archivo), { recursive: true });
+    const iniciales = require("./productos-iniciales.json").map((raw) => {
+      const { producto } = real.validar(raw);
+      return { id: real.slug(raw.id || producto.nombre), ...producto };
+    });
+    fs.writeFileSync(archivo, JSON.stringify(iniciales, null, 2));
+  }
+  const leer = () => JSON.parse(fs.readFileSync(archivo, "utf8"));
+  const guardar = (lista) => fs.writeFileSync(archivo, JSON.stringify(lista, null, 2));
+  const publico = ({ id, nombre, notas, categoria, ml, precio, color, imagen, activo }) =>
+    ({ id, nombre, notas, categoria, ml, precio, color, imagen, activo });
+
+  const local = {
+    ...real,
+    crearTabla: async () => {},
+    listar: async ({ incluirInactivos = false } = {}) => leer().filter((p) => incluirInactivos || p.activo).map(publico),
+    obtener: async (id) => { const p = leer().find((x) => x.id === id); return p ? publico(p) : null; },
+    obtenerVarios: async (ids) => leer().filter((p) => ids.includes(p.id) && p.activo),
+    crear: async (p) => {
+      const lista = leer();
+      if (lista.some((x) => x.id === p.id)) return null;
+      lista.push(publico(p)); guardar(lista); return publico(p);
+    },
+    actualizar: async (id, p) => {
+      const lista = leer(); const i = lista.findIndex((x) => x.id === id);
+      if (i < 0) return null;
+      lista[i] = publico({ ...p, id }); guardar(lista); return lista[i];
+    },
+    eliminar: async (id) => {
+      const lista = leer(); const nueva = lista.filter((x) => x.id !== id);
+      guardar(nueva); return nueva.length < lista.length;
+    },
+  };
+  require.cache[require.resolve(dbPath)].exports = local;
+}
