@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vigil Parfums — Perfumes de autor</title>
+  <meta name="description" content="Perfumes de autor para mujer, hombre y unisex. Compra en línea con pago seguro.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="announce">Envíos a todo el país · Pago 100% seguro con Square</div>
+
+  <header class="topbar">
+    <a href="/" class="logo">Vigil <span>Parfums</span></a>
+    <nav class="nav">
+      <a href="#catalogo" data-goto="mujer">Mujer</a>
+      <a href="#catalogo" data-goto="hombre">Hombre</a>
+      <a href="#catalogo" data-goto="unisex">Unisex</a>
+    </nav>
+    <button class="cart-btn" id="openCart" aria-label="Abrir carrito">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <span class="cart-label">Carrito</span>
+      <span class="badge" id="cartCount">0</span>
+    </button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">Colección 2026</p>
+      <h1>Fragancias que <em>se quedan</em> contigo</h1>
+      <p class="sub">Perfumes de autor creados con esencias seleccionadas. Encuentra el aroma que cuenta tu historia.</p>
+      <div class="hero-cta">
+        <a href="#catalogo" class="btn">Explorar catálogo</a>
+        <a href="#catalogo" class="btn btn-ghost" data-goto="unisex">Ver unisex</a>
+      </div>
+    </div>
+    <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+  </section>
+
+  <section class="perks">
+    <div class="perk"><strong>Pago seguro</strong><span>Procesado por Square</span></div>
+    <div class="perk"><strong>Envío a domicilio</strong><span>A todo el país</span></div>
+    <div class="perk"><strong>Perfumes de autor</strong><span>Esencias seleccionadas</span></div>
+  </section>
+
+  <main id="catalogo" class="container">
+    <div class="section-head">
+      <h2>Nuestro catálogo</h2>
+      <p class="muted" id="resultCount"></p>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filtrar por categoría">
+        <button class="chip active" data-filter="todos">Todos</button>
+        <button class="chip" data-filter="mujer">Mujer</button>
+        <button class="chip" data-filter="hombre">Hombre</button>
+        <button class="chip" data-filter="unisex">Unisex</button>
+      </div>
+      <div class="tools">
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="search" placeholder="Buscar por nombre o nota…" aria-label="Buscar">
+        </label>
+        <select id="sort" aria-label="Ordenar">
+          <option value="destacados">Destacados</option>
+          <option value="precio-asc">Precio: menor a mayor</option>
+          <option value="precio-desc">Precio: mayor a menor</option>
+          <option value="nombre">Nombre A–Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <a href="/" class="logo">Vigil <span>Parfums</span></a>
+        <p class="muted">Perfumes de autor. Hechos para recordarse.</p>
+      </div>
+      <div>
+        <h4>Tienda</h4>
+        <a href="#catalogo" data-goto="mujer">Mujer</a>
+        <a href="#catalogo" data-goto="hombre">Hombre</a>
+        <a href="#catalogo" data-goto="unisex">Unisex</a>
+      </div>
+      <div>
+        <h4>Compra segura</h4>
+        <p class="muted">Todos los pagos se procesan de forma segura con Square. No guardamos datos de tu tarjeta.</p>
+      </div>
+    </div>
+    <p class="copy">© <span id="year"></span> Vigil Parfums</p>
+  </footer>
+
+  <!-- Carrito -->
+  <div class="overlay" id="overlay" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Carrito">
+    <div class="drawer-head">
+      <h2>Tu carrito</h2>
+      <button class="icon-btn" id="closeCart" aria-label="Cerrar carrito">✕</button>
+    </div>
+    <ul class="cart-items" id="cartItems"></ul>
+    <div class="drawer-foot">
+      <div class="total-row"><span>Subtotal</span><strong id="cartTotal">$0.00</strong></div>
+      <p class="hint">Envío e impuestos se calculan en el pago.</p>
+      <button class="btn btn-block" id="checkoutBtn" disabled>Pagar con Square</button>
+      <p class="error" id="checkoutError" role="alert"></p>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="shared.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin — Vigil Parfums</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo">Vigil <span>Admin</span></a>
+    <a href="/" class="cart-btn view-store" target="_blank" rel="noopener">Ver tienda ↗</a>
+    <button class="cart-btn" id="logoutBtn" hidden>Salir</button>
+  </header>
+
+  <!-- Login -->
+  <main class="admin-wrap" id="loginView">
+    <form class="panel login" id="loginForm">
+      <div class="login-art"><div class="slot">
+        <div class="bottle s3" style="--c:#9a7b4f"><span class="cap"></span><span class="neck"></span><span class="glass"></span></div>
+      </div></div>
+      <h1>Panel de administración</h1>
+      <p class="muted">Ingresa tu contraseña para administrar los productos.</p>
+      <label>Contraseña
+        <input type="password" id="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-block">Entrar</button>
+      <p class="error" id="loginError" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- Panel -->
+  <main class="admin-wrap" id="adminView" hidden>
+    <div class="admin-head">
+      <div>
+        <h1>Productos</h1>
+        <p class="muted">Administra el catálogo de tu tienda.</p>
+      </div>
+      <button class="btn" id="newBtn">+ Nuevo producto</button>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="admin-tools">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="adminSearch" placeholder="Buscar producto…" aria-label="Buscar producto">
+      </label>
+      <select id="adminFilter" aria-label="Filtrar">
+        <option value="todos">Todas las categorías</option>
+        <option value="mujer">Mujer</option>
+        <option value="hombre">Hombre</option>
+        <option value="unisex">Unisex</option>
+        <option value="ocultos">Solo ocultos</option>
+      </select>
+    </div>
+
+    <p class="error" id="listError" role="alert"></p>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th></th><th>Producto</th><th>Categoría</th><th>Tamaño</th><th>Precio</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Formulario -->
+  <div class="overlay" id="formOverlay" hidden></div>
+  <aside class="drawer" id="formDrawer" aria-hidden="true">
+    <form class="product-form" id="productForm">
+      <div class="drawer-head">
+        <h2 id="formTitle">Nuevo producto</h2>
+        <button type="button" class="icon-btn" id="closeForm" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="form-body">
+        <div class="preview" id="preview"></div>
+        <label>Nombre <input name="nombre" maxlength="80" required></label>
+        <label>Notas olfativas <input name="notas" maxlength="200" placeholder="Rosa, vainilla, almizcle"></label>
+        <div class="row">
+          <label>Categoría
+            <select name="categoria" required>
+              <option value="mujer">Mujer</option>
+              <option value="hombre">Hombre</option>
+              <option value="unisex">Unisex</option>
+            </select>
+          </label>
+          <label>Mililitros <input name="ml" type="number" min="1" max="1000" required></label>
+        </div>
+        <div class="row">
+          <label>Precio <input name="precio" type="number" min="0.01" step="0.01" required></label>
+          <label>Color del frasco <input name="color" type="color" value="#c8b89a"></label>
+        </div>
+        <label>URL de imagen (opcional) <input name="imagen" placeholder="https://... o /img/foto.jpg"></label>
+        <label class="check"><input name="activo" type="checkbox" checked> Visible en la tienda</label>
+      </div>
+      <div class="drawer-foot">
+        <p class="error" id="formError" role="alert"></p>
+        <button class="btn btn-block" id="saveBtn">Guardar</button>
+      </div>
+    </form>
+  </aside>
+
+  <script src="shared.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

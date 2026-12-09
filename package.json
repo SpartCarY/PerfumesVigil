@@ -1,0 +1,13 @@
+{
+  "name": "vigil-parfums",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tienda de perfumes con Square, Netlify y PostgreSQL (Neon)",
+  "scripts": {
+    "dev": "netlify dev",
+    "db:seed": "node --env-file=.env scripts/seed.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}
