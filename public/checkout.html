@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Finalizar compra — Vigil Parfums</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="logo">Vigil <span>Parfums</span></a>
+    <a href="/" class="cart-btn back-link">← Seguir comprando</a>
+  </header>
+
+  <main class="checkout" id="checkout">
+    <h1 class="checkout-title">Finalizar compra</h1>
+
+    <div class="checkout-grid">
+      <form class="checkout-form" id="orderForm" novalidate>
+        <fieldset>
+          <legend>Contacto</legend>
+          <label class="field">Nombre completo
+            <input name="nombre" autocomplete="name" maxlength="100" required>
+          </label>
+          <div class="field-row">
+            <label class="field">Correo electrónico
+              <input name="email" type="email" autocomplete="email" maxlength="254" required>
+              <small>Aquí te enviaremos la confirmación del pedido.</small>
+            </label>
+            <label class="field">Teléfono
+              <input name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="10 dígitos" required>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Dirección de envío</legend>
+          <label class="field">Calle y número
+            <input name="calle" autocomplete="address-line1" maxlength="150" placeholder="Av. Reforma 123, int. 4" required>
+          </label>
+          <div class="field-row">
+            <label class="field">Colonia
+              <input name="colonia" autocomplete="address-line2" maxlength="100" required>
+            </label>
+            <label class="field">Código postal
+              <input name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="\d{5}" placeholder="5 dígitos" required>
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">Ciudad o municipio
+              <input name="ciudad" autocomplete="address-level2" maxlength="100" required>
+            </label>
+            <label class="field">Estado
+              <select name="estado" autocomplete="address-level1" required>
+                <option value="">Selecciona…</option>
+              </select>
+            </label>
+          </div>
+          <label class="field"><span>Referencias <span class="optional">(opcional)</span></span>
+            <textarea name="referencias" rows="2" maxlength="300" placeholder="Entre calles, color de la casa, etc."></textarea>
+          </label>
+          <!-- Campo trampa para bots: oculto para personas -->
+          <label class="hp" aria-hidden="true">Empresa <input name="empresa" tabindex="-1" autocomplete="off"></label>
+        </fieldset>
+
+        <p class="error" id="formError" role="alert"></p>
+        <button class="btn btn-block" id="submitBtn">Confirmar pedido</button>
+        <p class="hint center">Al confirmar recibirás un correo con el detalle de tu pedido.</p>
+      </form>
+
+      <aside class="summary" aria-label="Resumen del pedido">
+        <h2>Tu pedido</h2>
+        <ul class="summary-items" id="summaryItems"></ul>
+        <div class="summary-row"><span>Subtotal</span><span id="sumSubtotal">—</span></div>
+        <div class="summary-row muted"><span>Envío</span><span>Se confirma por correo</span></div>
+        <div class="summary-row total"><span>Total</span><strong id="sumTotal">—</strong></div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="checkout.js"></script>
+</body>
+</html>

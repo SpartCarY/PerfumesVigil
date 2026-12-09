@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>¡Gracias por tu compra! — Vigil Parfums</title>
+  <meta name="robots" content="noindex">
+  <title>¡Gracias por tu pedido! — Vigil Parfums</title>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -11,11 +12,21 @@
   <header class="topbar"><a href="/" class="logo">Vigil <span>Parfums</span></a></header>
   <main class="thanks">
     <div>
-      <h1>¡Gracias por tu compra!</h1>
-      <p>Recibirás un correo de confirmación de Square con el detalle de tu pedido.</p>
+      <div class="check-icon" aria-hidden="true">✓</div>
+      <h1>¡Gracias por tu pedido!</h1>
+      <p id="folio" class="folio" hidden></p>
+      <p>Te enviamos un correo de confirmación con el detalle.<br>Si no lo ves, revisa tu carpeta de spam.</p>
       <a href="/" class="btn">Volver a la tienda</a>
     </div>
   </main>
-  <script>try { localStorage.removeItem("vigil_cart"); } catch {}</script>
+  <script>
+    try { localStorage.removeItem("vigil_cart"); } catch {}
+    const pedido = new URLSearchParams(location.search).get("pedido");
+    if (pedido && /^VG-\d{5,}$/.test(pedido)) {
+      const el = document.getElementById("folio");
+      el.textContent = "Número de pedido: " + pedido;
+      el.hidden = false;
+    }
+  </script>
 </body>
 </html>

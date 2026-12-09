@@ -28,6 +28,8 @@ if (!usaNeon) {
 const funciones = {
   products: require(path.join(ROOT, "netlify/functions/products.js")).handler,
   checkout: require(path.join(ROOT, "netlify/functions/checkout.js")).handler,
+  orders: require(path.join(ROOT, "netlify/functions/orders.js")).handler,
+  images: require(path.join(ROOT, "netlify/functions/images.js")).handler,
 };
 
 const TIPOS = {
@@ -39,7 +41,7 @@ const TIPOS = {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
-    const m = url.pathname.match(/^\/api\/(products|checkout)(\/.*)?$/);
+    const m = url.pathname.match(/^\/api\/(products|checkout|orders|images)(\/.*)?$/);
     if (m) return await ejecutarFuncion(m[1], req, res, url);
     servirArchivo(url.pathname, res);
   } catch (e) {
@@ -65,7 +67,7 @@ async function ejecutarFuncion(nombre, req, res, url) {
     body: body || null,
   });
   res.writeHead(r.statusCode, r.headers || {});
-  res.end(r.body);
+  res.end(r.isBase64Encoded ? Buffer.from(r.body, "base64") : r.body);
 }
 
 function servirArchivo(ruta, res) {
@@ -94,13 +96,34 @@ function instalarBaseLocal() {
   }
   const leer = () => JSON.parse(fs.readFileSync(archivo, "utf8"));
   const guardar = (lista) => fs.writeFileSync(archivo, JSON.stringify(lista, null, 2));
-  const publico = ({ id, nombre, notas, categoria, ml, precio, color, imagen, activo }) =>
-    ({ id, nombre, notas, categoria, ml, precio, color, imagen, activo });
+  const publico = ({ id, nombre, notas, categoria, ml, precio, color, imagen, stock = 0, activo }) =>
+    ({ id, nombre, notas, categoria, ml, precio, color, imagen, stock, activo });
 
   const local = {
     ...real,
     crearTabla: async () => {},
     asegurarEsquema: async () => {},
+    descontarStock: async (lineas) => {
+      const lista = leer();
+      const ok = lineas.every((l) => { const p = lista.find((x) => x.id === l.id); return p && p.activo && (p.stock ?? 0) >= l.qty; });
+      if (!ok) return false;
+      for (const l of lineas) lista.find((x) => x.id === l.id).stock -= l.qty;
+      guardar(lista); return true;
+    },
+    reponerStock: async (lineas) => {
+      const lista = leer();
+      for (const l of lineas) { const p = lista.find((x) => x.id === l.id); if (p) p.stock = (p.stock ?? 0) + l.qty; }
+      guardar(lista);
+    },
+    guardarImagen: async (id, tipo, base64) => {
+      fs.mkdirSync(path.join(ROOT, ".data/images"), { recursive: true });
+      fs.writeFileSync(path.join(ROOT, ".data/images", id), JSON.stringify({ tipo, base64 }));
+    },
+    obtenerImagen: async (id) => {
+      const f = path.join(ROOT, ".data/images", id);
+      return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null;
+    },
+    eliminarImagen: async (id) => { fs.rmSync(path.join(ROOT, ".data/images", id), { force: true }); },
     listar: async ({ incluirInactivos = false } = {}) => leer().filter((p) => incluirInactivos || p.activo).map(publico),
     obtener: async (id) => { const p = leer().find((x) => x.id === id); return p ? publico(p) : null; },
     obtenerVarios: async (ids) => leer().filter((p) => ids.includes(p.id) && p.activo),
@@ -118,6 +141,33 @@ function instalarBaseLocal() {
       const lista = leer(); const nueva = lista.filter((x) => x.id !== id);
       guardar(nueva); return nueva.length < lista.length;
     },
+    // Pedidos en .data/pedidos.json
+    ...pedidosLocales(path.join(ROOT, ".data/pedidos.json")),
   };
   require.cache[require.resolve(dbPath)].exports = local;
+}
+
+function pedidosLocales(archivo) {
+  const leer = () => (fs.existsSync(archivo) ? JSON.parse(fs.readFileSync(archivo, "utf8")) : []);
+  const guardar = (l) => fs.writeFileSync(archivo, JSON.stringify(l, null, 2));
+  const cambiar = (id, cambios) => {
+    const l = leer(); const p = l.find((x) => x.id === id);
+    if (!p) return null;
+    Object.assign(p, cambios, { actualizado_en: new Date().toISOString() }); guardar(l); return p;
+  };
+  return {
+    crearPedido: async (p) => {
+      const l = leer();
+      const ahora = new Date().toISOString();
+      const nuevo = { id: (l.at(-1)?.id || 0) + 1, estatus: "pendiente", pago_url: null, correo_enviado: false, ...p, creado_en: ahora, actualizado_en: ahora };
+      l.push(nuevo); guardar(l); return { ...nuevo };
+    },
+    contarPedidosRecientes: async (email) =>
+      leer().filter((p) => p.email.toLowerCase() === email.toLowerCase() && Date.now() - new Date(p.creado_en) < 3600e3).length,
+    guardarPagoUrl: async (id, url) => { cambiar(id, { pago_url: url }); },
+    marcarCorreoEnviado: async (id) => { cambiar(id, { correo_enviado: true }); },
+    listarPedidos: async () => leer().reverse(),
+    actualizarEstatus: async (id, estatus) => cambiar(id, { estatus }),
+    obtenerPedido: async (id) => leer().find((p) => p.id === id) || null,
+  };
 }

@@ -28,6 +28,28 @@ Si prefieres crearla a mano, pega [scripts/schema.sql](scripts/schema.sql) en el
 
 **Para trabajar en tu computadora:** pon la cadena de conexión como `DATABASE_URL` en tu `.env` (Netlify → base de datos → *Connection string*). Luego corre `npm run local`. Sin esa variable, el servidor local guarda los productos en `.data/productos.json`.
 
+## Pedidos y correos de confirmación
+
+1. El cliente llena el formulario de `/checkout.html` con su nombre, correo, teléfono y dirección.
+2. El pedido se guarda en la tabla `orders` con un folio (`VG-00001`) y estatus **pendiente**.
+3. Se envían dos correos con [Resend](https://resend.com): una **confirmación al cliente** y un **aviso a ti** (`STORE_EMAIL`).
+4. Ves y actualizas los pedidos en **Admin → Pedidos**: pendiente → pagado → enviado → entregado, o cancelado.
+
+**Configurar Resend (gratis hasta 3,000 correos/mes):**
+1. Crea tu cuenta en <https://resend.com> y entra a **Domains → Add domain**. Agrega tu dominio de Namecheap.
+2. Resend te da registros DNS (TXT/MX). Agrégalos en Namecheap → **Advanced DNS** y espera a que queden verificados.
+3. En **API Keys**, crea una clave.
+4. En Netlify, agrega estas variables y redespliega:
+
+| Variable | Ejemplo |
+|---|---|
+| `RESEND_API_KEY` | `re_...` |
+| `EMAIL_FROM` | `Vigil Parfums <pedidos@tudominio.com>` |
+| `STORE_EMAIL` | tu correo personal |
+
+> Sin `RESEND_API_KEY` los pedidos se guardan igual, solo no se envían correos. En Admin → Pedidos verás "✗ Correo no enviado".
+> Mientras no verifiques tu dominio, Resend solo deja enviar al correo con el que te registraste.
+
 ## 2. Administrar productos
 
 Entra a `https://tudominio.com/admin.html` con tu `ADMIN_PASSWORD`. Desde ahí puedes:

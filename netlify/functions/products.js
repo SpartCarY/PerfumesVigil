@@ -14,6 +14,12 @@ function idDeRuta(path = "") {
   return i >= 0 && partes[i + 1] ? decodeURIComponent(partes[i + 1]) : null;
 }
 
+// Si la imagen era una subida a /api/images/..., la borra de la base (no falla si no puede).
+async function borrarImagenSubida(url) {
+  const m = /^\/api\/images\/([a-f0-9-]{36})$/.exec(url || "");
+  if (m) await db.eliminarImagen(m[1]).catch((e) => console.error("No se pudo borrar imagen:", e));
+}
+
 exports.handler = async (event) => {
   const id = idDeRuta(event.path);
   const metodo = event.httpMethod;
@@ -51,19 +57,34 @@ exports.handler = async (event) => {
     if (metodo === "PUT" && id) {
       const { producto, error } = db.validar(body);
       if (error) return json(400, { error });
+      const anterior = await db.obtener(id);
       const actualizado = await db.actualizar(id, producto);
-      return actualizado ? json(200, actualizado) : json(404, { error: "Producto no encontrado" });
+      if (!actualizado) return json(404, { error: "Producto no encontrado" });
+      if (anterior?.imagen !== actualizado.imagen) await borrarImagenSubida(anterior?.imagen);
+      return json(200, actualizado);
     }
 
     if (metodo === "DELETE" && id) {
-      return (await db.eliminar(id)) ? json(200, { ok: true }) : json(404, { error: "Producto no encontrado" });
+      const anterior = await db.obtener(id);
+      if (!(await db.eliminar(id))) return json(404, { error: "Producto no encontrado" });
+      await borrarImagenSubida(anterior?.imagen);
+      return json(200, { ok: true });
     }
 
     return json(405, { error: "Método no permitido" });
   } catch (e) {
     console.error(e);
     if (/DATABASE_URL/.test(e.message)) {
-      return json(500, { error: "La base de datos no está configurada (falta NETLIFY_DATABASE_URL en Netlify)" });
+      // Diagnóstico: solo NOMBRES de variables relacionadas (nunca valores),
+      // para detectar nombres mal escritos o traducidos.
+      const visibles = Object.keys(process.env)
+        .filter((k) => /DATA|DB|NEON|POSTGRES|URL|ADMIN|PASS|CONTRA|SQUARE/i.test(k))
+        .filter((k) => !/^(AWS_|LAMBDA_|_)/.test(k))
+        .sort();
+      return json(500, {
+        error: "La base de datos no está configurada (falta NETLIFY_DATABASE_URL o DATABASE_URL en Netlify)",
+        variables_visibles: visibles,
+      });
     }
     return json(500, { error: "Error del servidor" });
   }
