@@ -180,7 +180,7 @@ async function obtenerVarios(ids) {
 async function crear(p) {
   const [row] = await db()`
     INSERT INTO products (id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo)
-    VALUES (${p.id}, ${p.nombre}, ${p.notas}, ${p.categoria}, ${p.ml}, ${p.precio}, ${p.color}, ${p.imagen}, ${p.stock}, ${p.activo})
+    VALUES (${p.id}, ${p.nombre}, ${p.notas}, ${p.descripcion ?? ''}, ${p.categoria}, ${p.ml}, ${p.precio}, ${p.color}, ${p.imagen}, ${p.stock}, ${p.activo})
     ON CONFLICT (id) DO NOTHING
     RETURNING id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo`;
   return row || null; // null = ya existía
