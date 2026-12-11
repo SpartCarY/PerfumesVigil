@@ -548,6 +548,17 @@ body.no-scroll { overflow: hidden; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .center { text-align: center; }
 .checkout-form .btn { padding: 17px; font-size: .92rem; }
+.rates { display: grid; gap: 10px; transition: opacity .3s; }
+.rates.loading { opacity: .45; pointer-events: none; }
+.rates:empty { display: none; }
+.rate { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 13px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream); cursor: pointer; transition: border-color .3s, box-shadow .3s; }
+.rate:hover { border-color: var(--caramel); }
+.rate:has(input:checked) { border-color: var(--choco-800); box-shadow: 0 0 0 3px rgba(195, 147, 99, .2); }
+.rate input { accent-color: var(--choco-800); width: 18px; height: 18px; }
+.rate-info { display: grid; font-size: .92rem; }
+.rate-info small { color: var(--muted); font-size: .78rem; }
+.rate-price { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; }
+.link-inline { background: none; border: 0; padding: 0; font: inherit; color: var(--cacao); text-decoration: underline; cursor: pointer; }
 .summary { background: var(--choco-900); color: var(--cream); border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow-lg); position: sticky; top: 100px; animation: fadeUp .8s var(--ease-out) .15s both; }
 .summary h2 { font-size: 1.7rem; font-weight: 500; margin-bottom: 12px; }
 .summary-items { list-style: none; border-bottom: 1px solid var(--line-dark); margin-bottom: 12px; }

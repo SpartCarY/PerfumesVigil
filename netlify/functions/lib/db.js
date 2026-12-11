@@ -73,6 +73,17 @@ async function crearTablaPedidos() {
       actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
   await sql`CREATE INDEX IF NOT EXISTS orders_email_fecha ON orders (lower(email), creado_en)`;
+  // Envío con Shippo: lo que eligió el cliente y la guía que compras desde el admin
+  await sql`
+    ALTER TABLE orders
+      ADD COLUMN IF NOT EXISTS envio_costo     INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS envio_proveedor TEXT,
+      ADD COLUMN IF NOT EXISTS envio_servicio  TEXT,
+      ADD COLUMN IF NOT EXISTS envio_token     TEXT,
+      ADD COLUMN IF NOT EXISTS envio_rate      TEXT,
+      ADD COLUMN IF NOT EXISTS guia_url        TEXT,
+      ADD COLUMN IF NOT EXISTS rastreo         TEXT,
+      ADD COLUMN IF NOT EXISTS rastreo_url     TEXT`;
 }
 
 // Ajustes de la tienda (contraseña de admin, correo de recuperación, etc.)
@@ -289,11 +300,24 @@ function slug(texto) {
 // ===== Pedidos =====
 async function crearPedido(p) {
   const [row] = await db()`
-    INSERT INTO orders (nombre, email, telefono, calle, colonia, ciudad, estado, cp, referencias, items, subtotal, moneda)
+    INSERT INTO orders (nombre, email, telefono, calle, colonia, ciudad, estado, cp, referencias, items, subtotal, moneda,
+                        envio_costo, envio_proveedor, envio_servicio, envio_token, envio_rate)
     VALUES (${p.nombre}, ${p.email}, ${p.telefono}, ${p.calle}, ${p.colonia}, ${p.ciudad}, ${p.estado}, ${p.cp},
-            ${p.referencias}, ${JSON.stringify(p.items)}::jsonb, ${p.subtotal}, ${p.moneda})
+            ${p.referencias}, ${JSON.stringify(p.items)}::jsonb, ${p.subtotal}, ${p.moneda},
+            ${p.envio_costo ?? 0}, ${p.envio_proveedor ?? null}, ${p.envio_servicio ?? null}, ${p.envio_token ?? null}, ${p.envio_rate ?? null})
     RETURNING *`;
   return row;
+}
+
+// Guarda la guía comprada en Shippo y marca el pedido como enviado (si no estaba entregado o cancelado).
+async function guardarGuia(id, g) {
+  const [row] = await db()`
+    UPDATE orders SET
+      guia_url = ${g.guia_url}, rastreo = ${g.rastreo}, rastreo_url = ${g.rastreo_url}, envio_rate = ${g.envio_rate},
+      estatus = CASE WHEN estatus IN ('pendiente', 'pagado') THEN 'enviado' ELSE estatus END,
+      actualizado_en = now()
+    WHERE id = ${id} RETURNING *`;
+  return row || null;
 }
 
 async function contarPedidosRecientes(email) {
@@ -329,6 +353,6 @@ async function actualizarEstatus(id, estatus) {
 module.exports = {
   CATEGORIAS, obtenerAjuste, guardarAjuste, borrarAjuste, crearTablaAjustes,
   db, crearTabla, crearTablaPedidos, asegurarEsquema, listar, obtener, obtenerVarios, crear, actualizar, eliminar, validar, slug,
-  crearPedido, contarPedidosRecientes, guardarPagoUrl, marcarCorreoEnviado, listarPedidos, obtenerPedido, actualizarEstatus,
+  crearPedido, contarPedidosRecientes, guardarPagoUrl, marcarCorreoEnviado, listarPedidos, obtenerPedido, actualizarEstatus, guardarGuia,
   descontarStock, reponerStock, guardarImagen, obtenerImagen, eliminarImagen, crearTablaImagenes,
 };

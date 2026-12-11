@@ -16,6 +16,11 @@ const CAMPOS = ["nombre", "email", "telefono", "calle", "colonia", "cp", "ciudad
 const form = $("#orderForm");
 let cart = {};
 let products = [];
+let subtotal = 0;
+
+// Envío con Shippo. activo: null = aún no sabemos, false = la tienda no lo usa (se confirma por correo)
+const envio = { activo: null, tarifas: [], elegida: null, clave: "", seq: 0, promesa: null };
+const CAMPOS_DIRECCION = ["calle", "colonia", "ciudad", "estado", "cp"];
 
 function leer(key) {
   try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
@@ -61,10 +66,11 @@ async function init() {
     return;
   }
   renderResumen();
+  cotizarEnvio(); // por si la dirección ya venía de una compra anterior
 }
 
 function renderResumen() {
-  let subtotal = 0;
+  subtotal = 0;
   $("#summaryItems").innerHTML = Object.entries(cart).map(([id, q]) => {
     const p = products.find((x) => x.id === id);
     subtotal += p.precio * q;
@@ -77,8 +83,114 @@ function renderResumen() {
       </li>`;
   }).join("");
   $("#sumSubtotal").textContent = fmt(subtotal);
-  $("#sumTotal").textContent = fmt(subtotal);
+  renderTotal();
 }
+
+function renderTotal() {
+  const t = envio.activo ? envio.tarifas.find((x) => x.id === envio.elegida) : null;
+  $("#sumEnvio").textContent = !envio.activo
+    ? "Se confirma por correo"
+    : t ? fmt(t.monto) : "Elige un método";
+  $("#rowEnvio").classList.toggle("muted", !t);
+  $("#sumTotal").textContent = fmt(subtotal + (t ? t.monto : 0));
+}
+
+// ===== Envío =====
+const dias = (n) => (n == null ? "" : n === 1 ? "1 día hábil" : `${n} días hábiles`);
+
+function direccionLista() {
+  const v = (c) => form[c].value.trim();
+  return v("calle").length >= 3 && v("ciudad").length >= 2 && v("estado") && /^\d{5}$/.test(v("cp"));
+}
+
+function renderTarifas() {
+  $("#tarifas").innerHTML = envio.tarifas.map((t) => `
+    <label class="rate">
+      <input type="radio" name="tarifa" value="${esc(t.id)}" ${t.id === envio.elegida ? "checked" : ""}>
+      <span class="rate-info">
+        <strong>${esc(t.proveedor)}</strong> <span>${esc(t.servicio)}</span>
+        ${t.dias != null ? `<small>${dias(t.dias)}</small>` : ""}
+      </span>
+      <span class="rate-price">${fmt(t.monto)}</span>
+    </label>`).join("");
+  renderTotal();
+}
+
+function cotizarEnvio({ forzar = false } = {}) {
+  if (envio.activo === false) return Promise.resolve();
+  const msg = $("#envioMsg");
+  if (!direccionLista()) {
+    if (envio.activo) {
+      envio.tarifas = []; envio.elegida = null; envio.clave = "";
+      renderTarifas();
+      msg.textContent = "Completa tu dirección para ver las opciones de envío.";
+    }
+    return Promise.resolve();
+  }
+  const clave = JSON.stringify(CAMPOS_DIRECCION.map((c) => form[c].value.trim()));
+  if (clave === envio.clave && !forzar) return envio.promesa || Promise.resolve();
+  envio.clave = clave;
+  const seq = ++envio.seq;
+  if (envio.activo) { msg.textContent = "Calculando envío…"; $("#tarifas").classList.add("loading"); }
+
+  envio.promesa = (async () => {
+    let data = {}, ok = false;
+    try {
+      const res = await fetch("/api/shipping", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cliente: Object.fromEntries(CAMPOS.map((c) => [c, form[c].value.trim()])),
+          items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
+        }),
+      });
+      data = await res.json().catch(() => ({}));
+      ok = res.ok;
+    } catch {}
+    if (seq !== envio.seq) return; // llegó otra cotización más nueva
+    $("#tarifas").classList.remove("loading");
+
+    if (ok && data.activo === false) {
+      envio.activo = false;
+      $("#envioBox").hidden = true;
+      renderTotal();
+      return;
+    }
+    envio.activo = true;
+    $("#envioBox").hidden = false;
+    if (!ok) {
+      envio.tarifas = []; envio.elegida = null; envio.clave = ""; // permite reintentar
+      renderTarifas();
+      msg.innerHTML = `${esc(data.error || "No pudimos calcular el envío.")} <button type="button" class="link-inline" id="reintentarEnvio">Reintentar</button>`;
+      return;
+    }
+    aplicarTarifas(data.tarifas || []);
+  })();
+  return envio.promesa;
+}
+
+function aplicarTarifas(tarifas) {
+  envio.tarifas = tarifas;
+  if (!tarifas.some((t) => t.id === envio.elegida)) envio.elegida = tarifas[0]?.id || null; // la más barata
+  renderTarifas();
+  $("#envioMsg").textContent = tarifas.length
+    ? ""
+    : "No encontramos paqueterías para esta dirección. Revisa el código postal o escríbenos.";
+}
+
+let timerEnvio;
+form.addEventListener("input", (e) => {
+  if (!CAMPOS_DIRECCION.includes(e.target.name)) return;
+  clearTimeout(timerEnvio);
+  timerEnvio = setTimeout(cotizarEnvio, 700);
+});
+form.addEventListener("change", (e) => {
+  if (e.target.name === "tarifa") { envio.elegida = e.target.value; renderTotal(); return; }
+  if (CAMPOS_DIRECCION.includes(e.target.name)) { clearTimeout(timerEnvio); cotizarEnvio(); }
+});
+$("#envioBox").addEventListener("click", (e) => {
+  if (e.target.id === "reintentarEnvio") cotizarEnvio({ forzar: true });
+});
 
 // Validación en el navegador (el servidor vuelve a validar todo)
 function validar(d) {
@@ -115,6 +227,15 @@ form.addEventListener("submit", async (e) => {
 
   btn.disabled = true;
   btn.textContent = "Procesando pedido…";
+  clearTimeout(timerEnvio);
+  await cotizarEnvio(); // asegura que el envío corresponda a la dirección final
+  if (envio.activo && !envio.elegida) {
+    err.textContent = envio.tarifas.length ? "Elige un método de envío" : ($("#envioMsg").textContent || "No pudimos calcular el envío");
+    $("#envioBox").scrollIntoView({ behavior: "smooth", block: "center" });
+    btn.disabled = false;
+    btn.textContent = "Confirmar pedido";
+    return;
+  }
   try {
     const res = await fetch("/api/checkout", {
       method: "POST",
@@ -123,9 +244,15 @@ form.addEventListener("submit", async (e) => {
         cliente,
         empresa: form.empresa.value,
         items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
+        ...(envio.activo ? { envio: { id: envio.elegida } } : {}),
       }),
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 409 && Array.isArray(data.tarifas)) {
+      envio.elegida = null;
+      aplicarTarifas(data.tarifas);
+      $("#envioBox").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
     if (!res.ok || !data.pedido) throw new Error(data.error || "No pudimos registrar tu pedido. Intenta de nuevo.");
 
     try { localStorage.setItem(CLIENTE_KEY, JSON.stringify(cliente)); } catch {}

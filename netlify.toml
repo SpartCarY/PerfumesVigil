@@ -11,6 +11,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/shipping"
+  to = "/.netlify/functions/shipping"
+  status = 200
+
+[[redirects]]
   from = "/api/products"
   to = "/.netlify/functions/products"
   status = 200

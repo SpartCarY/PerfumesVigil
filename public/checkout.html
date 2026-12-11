@@ -67,6 +67,12 @@
           <label class="hp" aria-hidden="true">Empresa <input name="empresa" tabindex="-1" autocomplete="off"></label>
         </fieldset>
 
+        <fieldset id="envioBox" hidden>
+          <legend>Método de envío</legend>
+          <div class="rates" id="tarifas" role="radiogroup" aria-label="Método de envío"></div>
+          <p class="hint" id="envioMsg" aria-live="polite"></p>
+        </fieldset>
+
         <p class="error" id="formError" role="alert"></p>
         <button class="btn btn-block" id="submitBtn">Confirmar pedido</button>
         <p class="hint center">Al confirmar recibirás un correo con el detalle de tu pedido.</p>
@@ -76,7 +82,7 @@
         <h2>Tu pedido</h2>
         <ul class="summary-items" id="summaryItems"></ul>
         <div class="summary-row"><span>Subtotal</span><span id="sumSubtotal">—</span></div>
-        <div class="summary-row muted"><span>Envío</span><span>Se confirma por correo</span></div>
+        <div class="summary-row muted" id="rowEnvio"><span>Envío</span><span id="sumEnvio">Se confirma por correo</span></div>
         <div class="summary-row total"><span>Total</span><strong id="sumTotal">—</strong></div>
       </aside>
     </div>

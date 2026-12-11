@@ -190,6 +190,14 @@ input[type="color"] { padding: 4px; height: 46px; cursor: pointer; }
 .order-body a { color: var(--cacao); }
 .order-items { list-style: none; }
 .order-items li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.order-sums { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 6px; }
+.ship { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ship-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ship-rates { display: grid; gap: 6px; margin-top: 8px; }
+.ship-rate { display: flex; justify-content: space-between; gap: 10px; text-align: left; font: inherit; font-size: .85rem; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); transition: border-color .25s, background .25s; }
+.ship-rate:hover:not(:disabled) { border-color: var(--text); }
+.ship-rate.chosen { border-color: var(--caramel); }
+.ship a.act { display: inline-block; text-decoration: none; color: var(--text); }
 .order-status select { font: inherit; background: var(--cream); border: 1px solid var(--line); border-radius: 12px; padding: 10px; width: 100%; color: var(--text); }
 .small { font-size: .8rem; }
 

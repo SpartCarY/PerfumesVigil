@@ -45,11 +45,21 @@ function tablaProductos(p) {
       </tr>
       ${filas}
       <tr>
-        <td colspan="2" style="padding-top:12px;font-weight:bold">Subtotal</td>
-        <td style="padding-top:12px;text-align:right;font-weight:bold">${dinero(p.subtotal, p.moneda)}</td>
+        <td colspan="2" style="padding-top:12px">Subtotal</td>
+        <td style="padding-top:12px;text-align:right">${dinero(p.subtotal, p.moneda)}</td>
+      </tr>
+      <tr>
+        <td colspan="2" style="padding-top:6px">Envío${p.envio_servicio ? ` <span style="color:#888">· ${esc(servicioEnvio(p))}</span>` : ""}</td>
+        <td style="padding-top:6px;text-align:right">${p.envio_costo > 0 ? dinero(p.envio_costo, p.moneda) : "Por confirmar"}</td>
+      </tr>
+      <tr>
+        <td colspan="2" style="padding-top:10px;font-weight:bold">Total</td>
+        <td style="padding-top:10px;text-align:right;font-weight:bold">${dinero(p.subtotal + (p.envio_costo || 0), p.moneda)}</td>
       </tr>
     </table>`;
 }
+
+const servicioEnvio = (p) => [p.envio_proveedor, p.envio_servicio].filter(Boolean).join(" ");
 
 function direccion(p) {
   return `${esc(p.nombre)}<br>${esc(p.calle)}<br>Col. ${esc(p.colonia)}, C.P. ${esc(p.cp)}<br>
@@ -89,7 +99,7 @@ function correoCliente(p) {
 
 function correoTienda(p) {
   return {
-    subject: `🛍️ Nuevo pedido ${folio(p.id)} — ${dinero(p.subtotal, p.moneda)}`,
+    subject: `🛍️ Nuevo pedido ${folio(p.id)} — ${dinero(p.subtotal + (p.envio_costo || 0), p.moneda)}`,
     html: marco(`
       <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 16px">Nuevo pedido ${folio(p.id)}</h1>
       <p style="margin:0 0 20px">Cliente: <strong>${esc(p.nombre)}</strong> · <a href="mailto:${esc(p.email)}">${esc(p.email)}</a></p>
@@ -112,6 +122,29 @@ async function notificarPedido(p) {
   return ok;
 }
 
+// Aviso al cliente de que su pedido ya salió, con el número de rastreo.
+async function notificarEnvio(p) {
+  if (!p?.rastreo) return { ok: false, motivo: "Sin número de rastreo" };
+  const boton = p.rastreo_url
+    ? `<p style="margin:24px 0"><a href="${esc(p.rastreo_url)}" style="background:#1c1814;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;display:inline-block">Rastrear mi paquete</a></p>`
+    : "";
+  const r = await enviarCorreo({
+    to: p.email,
+    replyTo: process.env.STORE_EMAIL,
+    subject: `Tu pedido ${folio(p.id)} va en camino — ${TIENDA}`,
+    html: marco(`
+      <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:26px;margin:0 0 8px">¡Tu pedido va en camino!</h1>
+      <p style="color:#555;margin:0 0 16px">Enviamos tu pedido <strong>${folio(p.id)}</strong>${p.envio_proveedor ? ` por <strong>${esc(servicioEnvio(p))}</strong>` : ""}.</p>
+      <p style="margin:0">Número de rastreo: <strong>${esc(p.rastreo)}</strong></p>
+      ${boton}
+      <h3 style="margin:28px 0 8px;font-size:14px;text-transform:uppercase;color:#888">Enviar a</h3>
+      <p style="margin:0;line-height:1.6">${direccion(p)}</p>
+      <p style="color:#888;font-size:13px;margin-top:28px">¿Dudas? Responde a este correo.</p>`),
+  });
+  if (!r.ok) console.warn(`Correo de envío no enviado (${folio(p.id)}):`, r.motivo);
+  return r;
+}
+
 // Correo con el link para crear una contraseña nueva del panel admin.
 async function enviarRecuperacion(to, link, minutos) {
   return enviarCorreo({
@@ -126,4 +159,4 @@ async function enviarRecuperacion(to, link, minutos) {
   });
 }
 
-module.exports = { notificarPedido, correoCliente, correoTienda, enviarCorreo, enviarRecuperacion };
+module.exports = { notificarPedido, notificarEnvio, correoCliente, correoTienda, enviarCorreo, enviarRecuperacion };

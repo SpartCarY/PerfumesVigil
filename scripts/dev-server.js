@@ -29,6 +29,7 @@ if (!usaNeon) {
 const funciones = {
   products: require(path.join(ROOT, "netlify/functions/products.js")).handler,
   checkout: require(path.join(ROOT, "netlify/functions/checkout.js")).handler,
+  shipping: require(path.join(ROOT, "netlify/functions/shipping.js")).handler,
   orders: require(path.join(ROOT, "netlify/functions/orders.js")).handler,
   images: require(path.join(ROOT, "netlify/functions/images.js")).handler,
   admin: require(path.join(ROOT, "netlify/functions/admin.js")).handler,
@@ -43,7 +44,7 @@ const TIPOS = {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
-    const m = url.pathname.match(/^\/api\/(products|checkout|orders|images|admin)(\/.*)?$/);
+    const m = url.pathname.match(/^\/api\/(products|checkout|shipping|orders|images|admin)(\/.*)?$/);
     if (m) return await ejecutarFuncion(m[1], req, res, url);
     servirArchivo(url.pathname, res);
   } catch (e) {
@@ -55,6 +56,7 @@ http.createServer(async (req, res) => {
   console.log(`  Admin:   http://localhost:${PORT}/admin.html   (contraseña inicial: ${process.env.ADMIN_PASSWORD === "admin123" ? "admin123" : "la de tu .env"}; si la cambiaste, usa la nueva)`);
   console.log(`  Base:    ${usaNeon ? "Neon (DATABASE_URL)" : "archivo local .data/productos.json"}`);
   if (!process.env.SQUARE_ACCESS_TOKEN) console.log("  Pagos:   sin credenciales de Square — el botón de pagar mostrará un aviso");
+  console.log(`  Envíos:  ${process.env.SHIPPO_API_KEY ? "Shippo" : "sin SHIPPO_API_KEY — el envío se confirma por correo"}`);
   console.log("");
 });
 
@@ -186,7 +188,12 @@ function pedidosLocales(archivo) {
     crearPedido: async (p) => {
       const l = leer();
       const ahora = new Date().toISOString();
-      const nuevo = { id: (l.at(-1)?.id || 0) + 1, estatus: "pendiente", pago_url: null, correo_enviado: false, ...p, creado_en: ahora, actualizado_en: ahora };
+      const nuevo = {
+        id: (l.at(-1)?.id || 0) + 1, estatus: "pendiente", pago_url: null, correo_enviado: false,
+        envio_costo: 0, envio_proveedor: null, envio_servicio: null, envio_token: null, envio_rate: null,
+        guia_url: null, rastreo: null, rastreo_url: null,
+        ...p, creado_en: ahora, actualizado_en: ahora,
+      };
       l.push(nuevo); guardar(l); return { ...nuevo };
     },
     contarPedidosRecientes: async (email) =>
@@ -196,5 +203,10 @@ function pedidosLocales(archivo) {
     listarPedidos: async () => leer().reverse(),
     actualizarEstatus: async (id, estatus) => cambiar(id, { estatus }),
     obtenerPedido: async (id) => leer().find((p) => p.id === id) || null,
+    guardarGuia: async (id, g) => {
+      const p = leer().find((x) => x.id === id);
+      if (!p) return null;
+      return cambiar(id, { ...g, estatus: ["pendiente", "pagado"].includes(p.estatus) ? "enviado" : p.estatus });
+    },
   };
 }

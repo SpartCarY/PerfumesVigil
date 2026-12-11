@@ -60,6 +60,15 @@ CREATE TABLE IF NOT EXISTS orders (
   moneda         TEXT NOT NULL,
   pago_url       TEXT,
   correo_enviado BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Envío (Shippo)
+  envio_costo     INTEGER NOT NULL DEFAULT 0,
+  envio_proveedor TEXT,
+  envio_servicio  TEXT,
+  envio_token     TEXT,
+  envio_rate      TEXT,
+  guia_url        TEXT,
+  rastreo         TEXT,
+  rastreo_url     TEXT,
   creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
   actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
 );

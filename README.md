@@ -15,6 +15,8 @@ netlify/functions/
   admin.js                     Cuenta del admin: contraseña, correo y recuperación (/api/admin/*)
   lib/auth.js                  Contraseña cifrada (scrypt) y links de recuperación
   checkout.js                  Crea el link de pago en Square
+  shipping.js                  Cotiza el envío con Shippo (/api/shipping)
+  lib/shippo.js                Tarifas y guías de Shippo
   lib/db.js                    Conexión y consultas a PostgreSQL
 scripts/
   seed.js                      Crea la tabla y carga productos iniciales
@@ -53,6 +55,43 @@ Si prefieres crearla a mano, pega [scripts/schema.sql](scripts/schema.sql) en el
 
 > Sin `RESEND_API_KEY` los pedidos se guardan igual, solo no se envían correos. En Admin → Pedidos verás "✗ Correo no enviado".
 > Mientras no verifiques tu dominio, Resend solo deja enviar al correo con el que te registraste.
+
+## Envíos con Shippo
+
+Con [Shippo](https://goshippo.com) configurado:
+
+1. **Checkout:** cuando el cliente termina de escribir su dirección, la tienda cotiza el envío y
+   muestra las paqueterías con precio y días estimados. La más barata queda elegida por default.
+   El costo se suma al total y aparece como una línea "Envío" en el cobro de Square.
+   El precio se vuelve a calcular en el servidor al confirmar; el navegador solo dice qué servicio eligió.
+2. **Admin → Pedidos:** cada pedido muestra el envío elegido y el botón **Comprar guía**.
+   Al comprarla se guarda el número de rastreo y el PDF de la guía, el pedido pasa a **enviado**
+   y el cliente recibe un correo con su link de rastreo.
+   Si la tarifa original ya expiró, el panel muestra tarifas nuevas para elegir (**Otras tarifas**).
+
+**Configurar:**
+1. Crea tu cuenta en <https://goshippo.com> y conecta las paqueterías que quieras usar.
+2. En **Settings → API**, copia el token de prueba (`shippo_test_...`). Con él las guías son de prueba y no se cobran.
+3. Agrega estas variables en Netlify y redespliega:
+
+| Variable | Ejemplo |
+|---|---|
+| `SHIPPO_API_KEY` | `shippo_test_...` (luego `shippo_live_...`) |
+| `SHIPPO_FROM_NAME` | `Vigil Parfums` |
+| `SHIPPO_FROM_STREET` | `Av. Constitución 123` |
+| `SHIPPO_FROM_STREET2` | colonia (opcional) |
+| `SHIPPO_FROM_CITY` | `Monterrey` |
+| `SHIPPO_FROM_STATE` | `Nuevo León` |
+| `SHIPPO_FROM_ZIP` | `64000` |
+| `SHIPPO_FROM_COUNTRY` | `MX` (default) |
+| `SHIPPO_FROM_PHONE` | teléfono de quien envía |
+| `SHIPPO_FROM_EMAIL` | correo de quien envía |
+| `SHIPPO_CAJA_CM` | medidas de la caja, default `25x20x15` |
+| `SHIPPO_PESO_BASE_G` | peso de caja y relleno en gramos, default `250` |
+| `SHIPPO_PESO_POR_ML_G` | gramos por ml de perfume (frasco y estuche incluidos), default `3` |
+
+> Sin `SHIPPO_API_KEY` (o sin la dirección de origen) todo sigue como antes: el envío dice "Se confirma por correo".
+> Solo se muestran tarifas en la moneda de `CURRENCY`. Si Shippo cotiza en otra moneda, revisa la moneda de tu cuenta de Shippo.
 
 ## Colecciones
 

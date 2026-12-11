@@ -548,7 +548,7 @@ function renderPedidos() {
             <span class="muted">${fecha(p.creado_en)}</span>
           </div>
           <div class="order-client">${esc(p.nombre)}<br><span class="muted">${esc(p.email)}</span></div>
-          <strong class="order-total">${money(p.subtotal, p.moneda)}</strong>
+          <strong class="order-total">${money(p.subtotal + (p.envio_costo || 0), p.moneda)}</strong>
           <span class="estatus e-${esc(p.estatus)}">${esc(p.estatus)}</span>
         </summary>
         <div class="order-body">
@@ -557,6 +557,12 @@ function renderPedidos() {
             <ul class="order-items">${p.items.map((i) =>
               `<li><span>${i.qty} × ${esc(i.nombre)} <span class="muted">${i.ml} ml</span></span><span>${money(i.precio * i.qty, p.moneda)}</span></li>`
             ).join("")}</ul>
+            <ul class="order-items order-sums">
+              <li><span>Subtotal</span><span>${money(p.subtotal, p.moneda)}</span></li>
+              <li><span>Envío${p.envio_servicio ? ` <span class="muted">${esc([p.envio_proveedor, p.envio_servicio].filter(Boolean).join(" "))}</span>` : ""}</span>
+                  <span>${p.envio_costo > 0 ? money(p.envio_costo, p.moneda) : "—"}</span></li>
+              <li><strong>Total</strong><strong>${money(p.subtotal + (p.envio_costo || 0), p.moneda)}</strong></li>
+            </ul>
           </div>
           <div>
             <h4>Enviar a</h4>
@@ -565,6 +571,7 @@ function renderPedidos() {
             <p><a href="tel:${esc(p.telefono.replace(/[^\d+]/g, ""))}">${esc(p.telefono)}</a> ·
                <a href="mailto:${esc(p.email)}">${esc(p.email)}</a></p>
             <p class="muted small">${p.correo_enviado ? "✓ Correo de confirmación enviado" : "✗ Correo de confirmación no enviado"}</p>
+            ${htmlGuia(p)}
           </div>
           <label class="order-status">Estatus
             <select data-order="${p.id}">
@@ -575,6 +582,86 @@ function renderPedidos() {
       </details>`).join("")
     : `<p class="cart-empty">${pedidos.length ? "Ningún pedido coincide." : "Aún no hay pedidos."}</p>`;
 }
+
+// Guía de envío (Shippo)
+function htmlGuia(p) {
+  if (p.rastreo) {
+    return `
+      <div class="ship">
+        <h4>Guía de envío</h4>
+        <p>Rastreo: ${p.rastreo_url ? `<a href="${esc(p.rastreo_url)}" target="_blank" rel="noopener">${esc(p.rastreo)}</a>` : esc(p.rastreo)}</p>
+        ${p.guia_url ? `<p><a class="act" href="${esc(p.guia_url)}" target="_blank" rel="noopener">📄 Descargar guía (PDF)</a></p>` : ""}
+      </div>`;
+  }
+  if (!p.shippo || p.estatus === "cancelado") return "";
+  const elegida = [p.envio_proveedor, p.envio_servicio].filter(Boolean).join(" ");
+  return `
+    <div class="ship" data-ship="${p.id}">
+      <h4>Guía de envío</h4>
+      <p class="ship-actions">
+        ${p.envio_rate ? `<button type="button" class="act" data-guia="${p.id}">Comprar guía · ${esc(elegida)}</button>` : ""}
+        <button type="button" class="act" data-tarifas="${p.id}">${p.envio_rate ? "Otras tarifas" : "Cotizar guía"}</button>
+      </p>
+      <div class="ship-rates"></div>
+      <p class="error ship-error"></p>
+    </div>`;
+}
+
+function reemplazarPedido(actualizado) {
+  pedidos = pedidos.map((p) => (p.id === actualizado.id ? actualizado : p));
+  renderPedidos();
+  document.querySelector(`[data-order="${actualizado.id}"]`)?.closest("details")?.setAttribute("open", "");
+}
+
+async function mostrarTarifas(id, caja) {
+  const lista = caja.querySelector(".ship-rates");
+  caja.querySelector(".ship-error").textContent = "";
+  lista.innerHTML = `<p class="muted small">Cotizando en Shippo…</p>`;
+  try {
+    const tarifas = await api(`/api/orders/${id}/tarifas`);
+    const p = pedidos.find((x) => x.id === Number(id));
+    lista.innerHTML = tarifas.length
+      ? tarifas.map((t) => `
+          <button type="button" class="ship-rate${t.elegida ? " chosen" : ""}" data-comprar="${esc(t.rate)}" data-id="${id}">
+            <span><strong>${esc(t.proveedor)}</strong> ${esc(t.servicio)}${t.dias != null ? ` <span class="muted">· ${t.dias} d</span>` : ""}
+            ${t.elegida ? `<span class="muted"> · la que eligió el cliente</span>` : ""}</span>
+            <span>${new Intl.NumberFormat("es-MX", { style: "currency", currency: p.moneda }).format(t.monto / 100)}</span>
+          </button>`).join("")
+      : `<p class="muted small">Shippo no devolvió tarifas para esta dirección.</p>`;
+  } catch (err) {
+    lista.innerHTML = "";
+    caja.querySelector(".ship-error").textContent = err.message;
+  }
+}
+
+async function comprarGuia(id, rate, caja, boton) {
+  const p = pedidos.find((x) => x.id === Number(id));
+  if (p.estatus === "pendiente" && !confirm(`El pedido ${p.folio} sigue como "pendiente" (sin pago confirmado). ¿Comprar la guía de todos modos?`)) return;
+  const texto = boton.innerHTML;
+  caja.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  boton.textContent = "Comprando guía…";
+  caja.querySelector(".ship-error").textContent = "";
+  try {
+    const actualizado = await api(`/api/orders/${id}/guia`, { method: "POST", body: JSON.stringify(rate ? { rate } : {}) });
+    reemplazarPedido(actualizado);
+    toast(`Guía creada: ${actualizado.rastreo}`);
+  } catch (err) {
+    caja.querySelectorAll("button").forEach((b) => (b.disabled = false));
+    boton.innerHTML = texto;
+    caja.querySelector(".ship-error").textContent = err.message;
+    if (!rate) mostrarTarifas(id, caja); // la tarifa original pudo expirar: muestra tarifas nuevas
+  }
+}
+
+$("#ordersList").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const caja = b.closest(".ship");
+  if (!caja) return;
+  if (b.dataset.tarifas) mostrarTarifas(b.dataset.tarifas, caja);
+  else if (b.dataset.guia) comprarGuia(b.dataset.guia, null, caja, b);
+  else if (b.dataset.comprar) comprarGuia(b.dataset.id, b.dataset.comprar, caja, b);
+});
 
 $("#ordersList").addEventListener("change", async (e) => {
   const id = e.target.dataset.order;

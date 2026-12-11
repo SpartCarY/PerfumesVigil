@@ -4,8 +4,9 @@
 const crypto = require("crypto");
 const db = require("./lib/db");
 const { json } = require("./lib/http");
-const { validarCliente, folio } = require("./lib/pedidos");
+const { validarCliente, leerCantidades, folio } = require("./lib/pedidos");
 const { notificarPedido } = require("./lib/email");
+const shippo = require("./lib/shippo");
 
 const SQUARE_API = {
   sandbox: "https://connect.squareupsandbox.com",
@@ -26,10 +27,9 @@ exports.handler = async (event) => {
   // Campo trampa para bots: los humanos no lo ven, así que debe llegar vacío.
   if (body.empresa) return json(200, { pedido: "VG-00000" });
 
-  const { items } = body;
-  if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
-    return json(400, { error: "El carrito está vacío o es inválido" });
-  }
+  // Junta cantidades si el mismo producto viene repetido
+  const { cantidades, error: errItems } = leerCantidades(body.items);
+  if (errItems) return json(400, { error: errItems });
   const { cliente, error } = validarCliente(body.cliente);
   if (error) return json(400, { error });
 
@@ -37,14 +37,6 @@ exports.handler = async (event) => {
   let pedido;
   try {
     await db.asegurarEsquema();
-
-    // Junta cantidades si el mismo producto viene repetido
-    const cantidades = new Map();
-    for (const { id, qty } of items) {
-      const q = Number(qty);
-      if (!Number.isInteger(q) || q < 1 || q > 10) return json(400, { error: "Cantidad inválida" });
-      cantidades.set(String(id), (cantidades.get(String(id)) || 0) + q);
-    }
 
     const productos = await db.obtenerVarios([...cantidades.keys()]);
     const lineas = [];
@@ -60,6 +52,29 @@ exports.handler = async (event) => {
       return json(429, { error: "Recibimos muchos pedidos con este correo. Intenta de nuevo en una hora." });
     }
 
+    // Envío con Shippo: se vuelve a cotizar aquí con la dirección y los productos reales,
+    // así el precio nunca sale del navegador. El cliente solo dice qué servicio eligió.
+    let envio = {};
+    if (shippo.activo()) {
+      const elegido = String(body.envio?.id || "");
+      if (!elegido) return json(400, { error: "Elige un método de envío" });
+      let tarifas;
+      try {
+        tarifas = await shippo.cotizar(cliente, lineas, moneda);
+      } catch (e) {
+        console.error("Shippo:", e.message);
+        return json(502, { error: "No pudimos calcular el envío. Intenta de nuevo en un momento." });
+      }
+      const t = tarifas.find((x) => x.id === elegido);
+      if (!t) {
+        return json(409, {
+          error: "El método de envío que elegiste ya no está disponible. Elige otro.",
+          tarifas: tarifas.map(({ rate, ...x }) => x),
+        });
+      }
+      envio = { envio_costo: t.monto, envio_proveedor: t.proveedor, envio_servicio: t.servicio, envio_token: t.id, envio_rate: t.rate };
+    }
+
     // Aparta las piezas (todas o ninguna) antes de registrar el pedido
     if (!(await db.descontarStock(lineas))) {
       return json(409, { error: "Uno de los productos se agotó mientras comprabas. Revisa tu carrito." });
@@ -68,6 +83,7 @@ exports.handler = async (event) => {
     try {
       pedido = await db.crearPedido({
         ...cliente,
+        ...envio,
         items: lineas,
         subtotal: lineas.reduce((s, l) => s + l.precio * l.qty, 0),
         moneda,
@@ -114,11 +130,20 @@ async function crearLinkSquare(pedido, moneda) {
       order: {
         location_id: SQUARE_LOCATION_ID,
         reference_id: folio(pedido.id),
-        line_items: pedido.items.map((l) => ({
-          name: `${l.nombre} ${l.ml} ml`,
-          quantity: String(l.qty),
-          base_price_money: { amount: l.precio, currency: moneda },
-        })),
+        line_items: [
+          ...pedido.items.map((l) => ({
+            name: `${l.nombre} ${l.ml} ml`,
+            quantity: String(l.qty),
+            base_price_money: { amount: l.precio, currency: moneda },
+          })),
+          ...(pedido.envio_costo > 0
+            ? [{
+                name: `Envío ${pedido.envio_proveedor || ""} ${pedido.envio_servicio || ""}`.replace(/\s+/g, " ").trim(),
+                quantity: "1",
+                base_price_money: { amount: pedido.envio_costo, currency: moneda },
+              }]
+            : []),
+        ],
       },
       checkout_options: { redirect_url: `${siteUrl}/gracias.html?pedido=${folio(pedido.id)}` },
       pre_populated_data: { buyer_email: pedido.email },
