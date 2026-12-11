@@ -4,41 +4,116 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
   <title>Admin — Vigil Parfums</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="admin.css">
 </head>
-<body>
-  <header class="topbar">
+<body class="admin">
+  <header class="topbar admin-bar">
     <a href="/" class="logo">Vigil <span>Admin</span></a>
     <a href="/" class="cart-btn view-store" target="_blank" rel="noopener">Ver tienda ↗</a>
     <button class="cart-btn" id="logoutBtn" hidden>Salir</button>
   </header>
 
-  <!-- Login -->
-  <main class="admin-wrap" id="loginView">
-    <form class="panel login" id="loginForm">
+  <!-- Acceso -->
+  <main class="admin-wrap auth-wrap" id="loginView">
+    <!-- Entrar -->
+    <form class="panel auth" id="loginForm">
       <div class="login-art"><div class="slot">
-        <div class="bottle s3" style="--c:#9a7b4f"><span class="cap"></span><span class="neck"></span><span class="glass"></span></div>
+        <div class="bottle s3" style="--c:#c39363"><span class="cap"></span><span class="neck"></span><span class="glass"><span class="liquid"></span><span class="shine"></span></span></div>
       </div></div>
       <h1>Panel de administración</h1>
-      <p class="muted">Ingresa tu contraseña para administrar los productos.</p>
+      <p class="muted">Ingresa tu contraseña para administrar la tienda.</p>
       <label>Contraseña
-        <input type="password" id="password" autocomplete="current-password" required>
+        <span class="pass-field">
+          <input type="password" id="password" autocomplete="current-password" required>
+          <button type="button" class="eye" data-eye="password" aria-label="Mostrar contraseña">Ver</button>
+        </span>
       </label>
-      <button class="btn btn-block">Entrar</button>
+      <button class="btn btn-gold btn-block" id="loginBtn">Entrar</button>
       <p class="error" id="loginError" role="alert"></p>
+      <button type="button" class="link-btn" id="forgotLink">¿Olvidaste tu contraseña?</button>
+    </form>
+
+    <!-- Recuperar por correo -->
+    <form class="panel auth" id="recoverForm" hidden>
+      <div class="auth-icon" aria-hidden="true">✉</div>
+      <h1>Recuperar acceso</h1>
+      <p class="muted">Escribe el correo del administrador. Te enviaremos un link para crear una contraseña nueva (vale 30 minutos).</p>
+      <label>Correo del administrador
+        <input type="email" id="recoverEmail" autocomplete="email" required>
+      </label>
+      <button class="btn btn-gold btn-block" id="recoverBtn">Enviar link</button>
+      <p class="ok-msg" id="recoverMsg" role="status"></p>
+      <button type="button" class="link-btn" data-back>← Volver a entrar</button>
+    </form>
+
+    <!-- Crear contraseña nueva (desde el link del correo) -->
+    <form class="panel auth" id="resetForm" hidden>
+      <div class="auth-icon" aria-hidden="true">🔑</div>
+      <h1>Nueva contraseña</h1>
+      <p class="muted">Elige una contraseña de al menos 8 caracteres, con letras y números.</p>
+      <label>Contraseña nueva
+        <span class="pass-field">
+          <input type="password" id="resetPass" autocomplete="new-password" minlength="8" required>
+          <button type="button" class="eye" data-eye="resetPass" aria-label="Mostrar contraseña">Ver</button>
+        </span>
+      </label>
+      <div class="strength" data-for="resetPass"><span></span></div>
+      <label>Repite la contraseña
+        <input type="password" id="resetPass2" autocomplete="new-password" required>
+      </label>
+      <button class="btn btn-gold btn-block" id="resetBtn">Guardar contraseña</button>
+      <p class="error" id="resetError" role="alert"></p>
+      <button type="button" class="link-btn" data-back>← Volver a entrar</button>
     </form>
   </main>
 
   <!-- Panel -->
   <main class="admin-wrap" id="adminView" hidden>
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="productos" role="tab">Productos</button>
+      <button class="tab active" data-tab="productos" role="tab">Mercancía</button>
       <button class="tab" data-tab="pedidos" role="tab">Pedidos <span class="tab-badge" id="pendBadge" hidden></span></button>
+      <button class="tab" data-tab="cuenta" role="tab">Mi cuenta <span class="tab-dot" id="accountDot" hidden></span></button>
     </nav>
 
+    <!-- ===== Mercancía ===== -->
+    <section id="tabProductos">
+      <div class="admin-head">
+        <div>
+          <h1>Mercancía</h1>
+          <p class="muted">Tu catálogo separado por colección. Agrega perfumes directo en la sección que quieras.</p>
+        </div>
+        <button class="btn btn-gold" id="newBtn">+ Nuevo producto</button>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="seg" id="catSeg" role="tablist" aria-label="Colección"></div>
+
+      <div class="admin-tools">
+        <label class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="adminSearch" placeholder="Buscar producto…" aria-label="Buscar producto">
+        </label>
+        <select id="adminFilter" aria-label="Filtrar">
+          <option value="todos">Todos los estados</option>
+          <option value="visibles">Solo visibles</option>
+          <option value="ocultos">Solo ocultos</option>
+          <option value="agotados">Solo agotados</option>
+          <option value="pocos">Pocas piezas (3 o menos)</option>
+        </select>
+      </div>
+
+      <p class="error" id="listError" role="alert"></p>
+      <div id="groups"></div>
+    </section>
+
+    <!-- ===== Pedidos ===== -->
     <section id="tabPedidos" hidden>
       <div class="admin-head">
         <div>
@@ -65,45 +140,60 @@
       <div class="orders" id="ordersList"></div>
     </section>
 
-    <section id="tabProductos">
-    <div class="admin-head">
-      <div>
-        <h1>Productos</h1>
-        <p class="muted">Administra el catálogo de tu tienda.</p>
+    <!-- ===== Mi cuenta ===== -->
+    <section id="tabCuenta" hidden>
+      <div class="admin-head">
+        <div>
+          <h1>Mi cuenta</h1>
+          <p class="muted">Tu correo de recuperación y la contraseña del panel.</p>
+        </div>
       </div>
-      <button class="btn" id="newBtn">+ Nuevo producto</button>
-    </div>
+      <div class="notice" id="envNotice" hidden></div>
 
-    <div class="stats" id="stats"></div>
+      <div class="account-grid">
+        <form class="panel account-card" id="emailForm">
+          <h2>Correo del administrador</h2>
+          <p class="muted">Si olvidas tu contraseña, el link para crear una nueva llega a este correo.</p>
+          <div class="current-email" id="currentEmail"></div>
+          <label>Correo nuevo
+            <input type="email" id="newEmail" autocomplete="email" required placeholder="tucorreo@ejemplo.com">
+          </label>
+          <label>Confirma con tu contraseña actual
+            <input type="password" id="emailPass" autocomplete="current-password" required>
+          </label>
+          <button class="btn btn-block" id="emailBtn">Guardar correo</button>
+          <p class="error" id="emailError" role="alert"></p>
+          <p class="ok-msg" id="emailOk" role="status"></p>
+        </form>
 
-    <div class="admin-tools">
-      <label class="search">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="adminSearch" placeholder="Buscar producto…" aria-label="Buscar producto">
-      </label>
-      <select id="adminFilter" aria-label="Filtrar">
-        <option value="todos">Todas las categorías</option>
-        <option value="mujer">Mujer</option>
-        <option value="hombre">Hombre</option>
-        <option value="unisex">Unisex</option>
-        <option value="ocultos">Solo ocultos</option>
-        <option value="agotados">Solo agotados</option>
-      </select>
-    </div>
-
-    <p class="error" id="listError" role="alert"></p>
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr><th></th><th>Producto</th><th>Categoría</th><th>Tamaño</th><th>Precio</th><th>Stock</th><th>Estado</th><th></th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
+        <form class="panel account-card" id="passForm">
+          <h2>Cambiar contraseña</h2>
+          <p class="muted">Mínimo 8 caracteres, con letras y al menos un número.</p>
+          <label>Contraseña actual
+            <span class="pass-field">
+              <input type="password" id="passActual" autocomplete="current-password" required>
+              <button type="button" class="eye" data-eye="passActual" aria-label="Mostrar contraseña">Ver</button>
+            </span>
+          </label>
+          <label>Contraseña nueva
+            <span class="pass-field">
+              <input type="password" id="passNueva" autocomplete="new-password" minlength="8" required>
+              <button type="button" class="eye" data-eye="passNueva" aria-label="Mostrar contraseña">Ver</button>
+            </span>
+          </label>
+          <div class="strength" data-for="passNueva"><span></span></div>
+          <label>Repite la contraseña nueva
+            <input type="password" id="passNueva2" autocomplete="new-password" required>
+          </label>
+          <button class="btn btn-block" id="passBtn">Cambiar contraseña</button>
+          <p class="error" id="passError" role="alert"></p>
+          <p class="ok-msg" id="passOk" role="status"></p>
+        </form>
+      </div>
     </section>
   </main>
 
-  <!-- Formulario -->
+  <!-- Formulario de producto -->
   <div class="overlay" id="formOverlay" hidden></div>
   <aside class="drawer" id="formDrawer" aria-hidden="true">
     <form class="product-form" id="productForm">
@@ -113,22 +203,32 @@
       </div>
       <div class="form-body">
         <div class="preview" id="preview"></div>
+        <label>Colección
+          <select name="categoria" required>
+            <option value="mujer">Mujer</option>
+            <option value="hombre">Hombre</option>
+            <option value="nino">Niño</option>
+            <option value="unisex">Unisex</option>
+          </select>
+        </label>
         <label>Nombre <input name="nombre" maxlength="80" required></label>
-        <label>Notas olfativas <input name="notas" maxlength="200" placeholder="Rosa, vainilla, almizcle"></label>
-        <div class="row">
-          <label>Categoría
-            <select name="categoria" required>
-              <option value="mujer">Mujer</option>
-              <option value="hombre">Hombre</option>
-              <option value="unisex">Unisex</option>
-            </select>
-          </label>
-          <label>Mililitros <input name="ml" type="number" min="1" max="1000" required></label>
-        </div>
+        <label><span>Notas olfativas <span class="optional">(separadas por comas)</span></span>
+          <input name="notas" maxlength="200" placeholder="Rosa, vainilla, almizcle">
+        </label>
+        <label><span>Descripción <span class="optional">(se ve al abrir el perfume)</span> <span class="counter" id="descCount">0/1200</span></span>
+          <textarea name="descripcion" rows="4" maxlength="1200" placeholder="Cuenta cómo huele, para quién es, en qué momento usarlo…"></textarea>
+        </label>
         <div class="row">
           <label>Precio <input name="precio" type="number" min="0.01" step="0.01" required></label>
-          <label>Stock (piezas) <input name="stock" type="number" min="0" max="100000" step="1" inputmode="numeric" required></label>
+          <label>Mililitros <input name="ml" type="number" min="1" max="1000" required></label>
         </div>
+        <label>Piezas en existencia (stock)
+          <span class="stepper">
+            <button type="button" data-step="-1" aria-label="Quitar una">−</button>
+            <input name="stock" type="number" min="0" max="100000" step="1" inputmode="numeric" required>
+            <button type="button" data-step="1" aria-label="Agregar una">+</button>
+          </span>
+        </label>
         <div class="img-field">
           <span class="img-label">Foto del producto <span class="optional">(opcional)</span></span>
           <div class="img-actions">
@@ -141,15 +241,17 @@
           <small id="imageStatus">JPG, PNG o WebP. Se optimiza automáticamente.</small>
           <input type="hidden" name="imagen">
         </div>
-        <label><span>Color del frasco <span class="optional">(se usa si no hay foto)</span></span> <input name="color" type="color" value="#c8b89a"></label>
+        <label><span>Color del frasco <span class="optional">(se usa si no hay foto)</span></span> <input name="color" type="color" value="#c39363"></label>
         <label class="check"><input name="activo" type="checkbox" checked> Visible en la tienda</label>
       </div>
       <div class="drawer-foot">
         <p class="error" id="formError" role="alert"></p>
-        <button class="btn btn-block" id="saveBtn">Guardar</button>
+        <button class="btn btn-gold btn-block" id="saveBtn">Guardar</button>
       </div>
     </form>
   </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="shared.js"></script>
   <script src="admin.js"></script>

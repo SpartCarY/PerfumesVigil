@@ -4,65 +4,86 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vigil Parfums — Perfumes de autor</title>
-  <meta name="description" content="Perfumes de autor para mujer, hombre y unisex. Compra en línea con pago seguro.">
+  <meta name="description" content="Perfumes de autor para mujer, hombre, niño y unisex. Compra en línea con pago seguro.">
+  <meta name="theme-color" content="#1e110b">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <div class="announce">Envíos a todo el país · Pago 100% seguro con Square</div>
+<body class="home">
+  <!-- Pantalla de carga: un frasco que se llena -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader-bottle"><span class="lb-cap"></span><span class="lb-glass"><span class="lb-liquid"></span></span></div>
+    <p class="loader-name">Vigil <em>Parfums</em></p>
+  </div>
 
-  <header class="topbar">
+  <div class="announce">
+    <div class="announce-track">
+      <span>Envíos a todo el país</span><span>✦</span><span>Pago 100% seguro con Square</span><span>✦</span>
+      <span>Perfumes de autor</span><span>✦</span><span>Nueva colección para niño</span><span>✦</span>
+      <span aria-hidden="true">Envíos a todo el país</span><span aria-hidden="true">✦</span><span aria-hidden="true">Pago 100% seguro con Square</span><span aria-hidden="true">✦</span>
+      <span aria-hidden="true">Perfumes de autor</span><span aria-hidden="true">✦</span><span aria-hidden="true">Nueva colección para niño</span><span aria-hidden="true">✦</span>
+    </div>
+  </div>
+
+  <header class="topbar over-hero" id="topbar">
     <a href="/" class="logo">Vigil <span>Parfums</span></a>
-    <nav class="nav">
-      <a href="#catalogo" data-goto="mujer">Mujer</a>
-      <a href="#catalogo" data-goto="hombre">Hombre</a>
-      <a href="#catalogo" data-goto="unisex">Unisex</a>
+    <nav class="nav" aria-label="Colecciones">
+      <a href="#mujer">Mujer</a>
+      <a href="#hombre">Hombre</a>
+      <a href="#nino">Niño</a>
+      <a href="#unisex">Unisex</a>
     </nav>
     <button class="cart-btn" id="openCart" aria-label="Abrir carrito">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
       <span class="cart-label">Carrito</span>
       <span class="badge" id="cartCount">0</span>
     </button>
   </header>
 
-  <section class="hero">
-    <div class="hero-text">
-      <p class="eyebrow">Colección 2026</p>
-      <h1>Fragancias que <em>se quedan</em> contigo</h1>
-      <p class="sub">Perfumes de autor creados con esencias seleccionadas. Encuentra el aroma que cuenta tu historia.</p>
-      <div class="hero-cta">
-        <a href="#catalogo" class="btn">Explorar catálogo</a>
-        <a href="#catalogo" class="btn btn-ghost" data-goto="unisex">Ver unisex</a>
+  <!-- Portada -->
+  <section class="hero" id="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-text">
+        <p class="eyebrow reveal-load" style="--d:.1s">Colección 2026 · Perfumería de autor</p>
+        <h1 class="hero-title">
+          <span class="line"><span style="--d:.25s">Fragancias que</span></span>
+          <span class="line"><span style="--d:.4s"><em>se quedan</em> contigo</span></span>
+        </h1>
+        <p class="sub reveal-load" style="--d:.6s">Esencias seleccionadas, embotelladas con calma. Encuentra el aroma que cuenta tu historia.</p>
+        <div class="hero-cta reveal-load" style="--d:.75s">
+          <a href="#colecciones" class="btn btn-gold">Descubrir colecciones</a>
+          <a href="#nino" class="btn btn-line">Nuevo: Niño</a>
+        </div>
       </div>
+      <div class="hero-art" id="heroArt" aria-hidden="true"></div>
     </div>
-    <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+    <a href="#colecciones" class="scroll-hint" aria-label="Bajar"><span></span></a>
   </section>
 
-  <section class="perks">
-    <div class="perk"><strong>Pago seguro</strong><span>Procesado por Square</span></div>
-    <div class="perk"><strong>Envío a domicilio</strong><span>A todo el país</span></div>
-    <div class="perk"><strong>Perfumes de autor</strong><span>Esencias seleccionadas</span></div>
+  <!-- Cinta de notas olfativas -->
+  <div class="notes-marquee" aria-hidden="true"><div class="notes-track" id="notesTrack"></div></div>
+
+  <!-- Colecciones -->
+  <section class="collections" id="colecciones">
+    <div class="section-intro" data-reveal>
+      <p class="eyebrow">Nuestras colecciones</p>
+      <h2>Un aroma para <em>cada historia</em></h2>
+    </div>
+    <div class="collection-grid" id="collectionGrid"></div>
   </section>
 
-  <main id="catalogo" class="container">
-    <div class="section-head">
-      <h2>Nuestro catálogo</h2>
-      <p class="muted" id="resultCount"></p>
-    </div>
-
-    <div class="toolbar">
-      <div class="filters" role="group" aria-label="Filtrar por categoría">
-        <button class="chip active" data-filter="todos">Todos</button>
-        <button class="chip" data-filter="mujer">Mujer</button>
-        <button class="chip" data-filter="hombre">Hombre</button>
-        <button class="chip" data-filter="unisex">Unisex</button>
-      </div>
+  <!-- Barra de colecciones + búsqueda (se queda fija al bajar) -->
+  <div class="shop-bar" id="shopBar">
+    <div class="shop-bar-inner">
+      <nav class="chips" id="chips" aria-label="Ir a colección"></nav>
       <div class="tools">
         <label class="search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" id="search" placeholder="Buscar por nombre o nota…" aria-label="Buscar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="search" placeholder="Buscar perfume o nota…" aria-label="Buscar">
         </label>
         <select id="sort" aria-label="Ordenar">
           <option value="destacados">Destacados</option>
@@ -72,9 +93,44 @@
         </select>
       </div>
     </div>
+  </div>
 
-    <div class="grid" id="grid"></div>
+  <!-- Catálogo separado por colección -->
+  <main id="catalogo" class="catalog">
+    <div id="sections"></div>
+    <p class="empty" id="noResults" hidden>No encontramos perfumes con esa búsqueda.</p>
   </main>
+
+  <!-- El arte del embotellado -->
+  <section class="craft" id="craft">
+    <div class="craft-inner">
+      <div class="craft-art" data-reveal>
+        <div class="dropper" aria-hidden="true"><span class="drop"></span><span class="drop"></span><span class="drop"></span></div>
+        <div class="craft-bottle" id="craftBottle"></div>
+      </div>
+      <div class="craft-text">
+        <p class="eyebrow" data-reveal>El arte del embotellado</p>
+        <h2 data-reveal>Cada frasco, <em>una pequeña obra</em></h2>
+        <p class="craft-lead" data-reveal>Seleccionamos las esencias, dejamos que maduren y llenamos cada frasco a mano. Así cada perfume conserva su carácter desde la primera nota hasta la última.</p>
+        <ol class="steps">
+          <li data-reveal><span>01</span><div><strong>Selección</strong><p>Esencias elegidas por su calidad y su estela.</p></div></li>
+          <li data-reveal><span>02</span><div><strong>Maduración</strong><p>La mezcla reposa hasta encontrar su equilibrio.</p></div></li>
+          <li data-reveal><span>03</span><div><strong>Embotellado</strong><p>Llenado, sellado y revisado pieza por pieza.</p></div></li>
+        </ol>
+        <div class="counters" data-reveal>
+          <div><strong data-count="0" id="cntPerfumes">0</strong><span>Fragancias</span></div>
+          <div><strong data-count="4">0</strong><span>Colecciones</span></div>
+          <div><strong data-count="0" id="cntNotas">0</strong><span>Notas olfativas</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="perks">
+    <div class="perk" data-reveal><span class="perk-icon">✦</span><strong>Pago seguro</strong><span>Procesado por Square</span></div>
+    <div class="perk" data-reveal><span class="perk-icon">✦</span><strong>Envío a domicilio</strong><span>A todo el país</span></div>
+    <div class="perk" data-reveal><span class="perk-icon">✦</span><strong>Perfumes de autor</strong><span>Esencias seleccionadas</span></div>
+  </section>
 
   <footer class="footer">
     <div class="footer-inner">
@@ -83,10 +139,11 @@
         <p class="muted">Perfumes de autor. Hechos para recordarse.</p>
       </div>
       <div>
-        <h4>Tienda</h4>
-        <a href="#catalogo" data-goto="mujer">Mujer</a>
-        <a href="#catalogo" data-goto="hombre">Hombre</a>
-        <a href="#catalogo" data-goto="unisex">Unisex</a>
+        <h4>Colecciones</h4>
+        <a href="#mujer">Mujer</a>
+        <a href="#hombre">Hombre</a>
+        <a href="#nino">Niño</a>
+        <a href="#unisex">Unisex</a>
       </div>
       <div>
         <h4>Compra segura</h4>
@@ -95,6 +152,35 @@
     </div>
     <p class="copy">© <span id="year"></span> Vigil Parfums</p>
   </footer>
+
+  <!-- Ficha del perfume -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <article class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+      <button class="modal-close" data-close aria-label="Cerrar">✕</button>
+      <div class="modal-media" id="mMedia"></div>
+      <div class="modal-info">
+        <p class="eyebrow" id="mCat"></p>
+        <h2 id="mTitle"></h2>
+        <ul class="note-pills" id="mNotes"></ul>
+        <p class="modal-desc" id="mDesc"></p>
+        <div class="modal-specs">
+          <div><span>Contenido</span><strong id="mMl"></strong></div>
+          <div><span>Precio</span><strong id="mPrice"></strong></div>
+        </div>
+        <div class="stock-meter" id="mStock"></div>
+        <div class="modal-buy" id="mBuy">
+          <div class="qty qty-lg">
+            <button type="button" id="mDec" aria-label="Menos">−</button>
+            <span id="mQty">1</span>
+            <button type="button" id="mInc" aria-label="Más">+</button>
+          </div>
+          <button class="btn btn-gold btn-grow" id="mAdd">Agregar al carrito</button>
+        </div>
+        <p class="modal-incart" id="mInCart"></p>
+      </div>
+    </article>
+  </div>
 
   <!-- Carrito -->
   <div class="overlay" id="overlay" hidden></div>
@@ -107,7 +193,7 @@
     <div class="drawer-foot">
       <div class="total-row"><span>Subtotal</span><strong id="cartTotal">$0.00</strong></div>
       <p class="hint">En el siguiente paso capturas tus datos de envío.</p>
-      <a class="btn btn-block" id="checkoutBtn" href="/checkout.html" aria-disabled="true">Finalizar compra</a>
+      <a class="btn btn-gold btn-block" id="checkoutBtn" href="/checkout.html" aria-disabled="true">Finalizar compra</a>
     </div>
   </aside>
 

@@ -29,15 +29,15 @@ exports.handler = async (event) => {
     if (metodo === "GET") {
       if (id) {
         const p = await db.obtener(id);
-        if (!p || (!p.activo && !esAdmin(event))) return json(404, { error: "Producto no encontrado" });
+        if (!p || (!p.activo && !(await esAdmin(event)))) return json(404, { error: "Producto no encontrado" });
         return json(200, p);
       }
       const todos = event.queryStringParameters?.all === "1";
-      if (todos && !esAdmin(event)) return json(401, { error: "No autorizado" });
+      if (todos && !(await esAdmin(event))) return json(401, { error: "No autorizado" });
       return json(200, await db.listar({ incluirInactivos: todos }));
     }
 
-    if (!esAdmin(event)) return json(401, { error: "No autorizado" });
+    if (!(await esAdmin(event))) return json(401, { error: "No autorizado" });
 
     let body = {};
     if (metodo === "POST" || metodo === "PUT") {

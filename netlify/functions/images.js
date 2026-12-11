@@ -36,7 +36,7 @@ exports.handler = async (event) => {
     }
 
     if (event.httpMethod === "POST" && !id) {
-      if (!esAdmin(event)) return json(401, { error: "No autorizado" });
+      if (!(await esAdmin(event))) return json(401, { error: "No autorizado" });
       let body;
       try { body = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "JSON inválido" }); }
 

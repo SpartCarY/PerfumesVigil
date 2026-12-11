@@ -4,12 +4,16 @@
 
 ```
 public/                        ← lo que ve el cliente (se publica)
-  index.html, app.js           Tienda (catálogo, búsqueda, filtros, carrito)
-  shared.js                    Moneda, formato de precios y frascos ilustrados
-  admin.html, admin.js         Panel para administrar productos
+  index.html, app.js           Tienda (colecciones separadas, ficha del perfume, carrito, animaciones)
+  shared.js                    Moneda, colecciones y frascos ilustrados
+  styles.css                   Diseño chocolate y dorado (tienda y checkout)
+  admin.html, admin.js         Panel: mercancía por colección, pedidos y "Mi cuenta"
+  admin.css                    Estilos del panel
   gracias.html                 Página después del pago
 netlify/functions/
   products.js                  API de productos (/api/products)
+  admin.js                     Cuenta del admin: contraseña, correo y recuperación (/api/admin/*)
+  lib/auth.js                  Contraseña cifrada (scrypt) y links de recuperación
   checkout.js                  Crea el link de pago en Square
   lib/db.js                    Conexión y consultas a PostgreSQL
 scripts/
@@ -50,13 +54,42 @@ Si prefieres crearla a mano, pega [scripts/schema.sql](scripts/schema.sql) en el
 > Sin `RESEND_API_KEY` los pedidos se guardan igual, solo no se envían correos. En Admin → Pedidos verás "✗ Correo no enviado".
 > Mientras no verifiques tu dominio, Resend solo deja enviar al correo con el que te registraste.
 
+## Colecciones
+
+La tienda tiene 4 colecciones, cada una con su propia sección en la página principal:
+**Mujer, Hombre, Niño y Unisex** (en la base, Niño se guarda como `nino`).
+Al actualizar, la app agrega sola la categoría Niño, la columna `descripcion`
+y 4 perfumes de niño de ejemplo (una sola vez; si los borras no regresan).
+
+Al dar clic en un perfume se abre su ficha: frasco o foto en grande, notas,
+descripción, precio, **cuántas piezas quedan** y botón para mandarlo al carrito.
+
 ## 2. Administrar productos
 
-Entra a `https://tudominio.com/admin.html` con tu `ADMIN_PASSWORD`. Desde ahí puedes:
+Entra a `https://tudominio.com/admin.html` con tu contraseña. Desde ahí puedes:
+- Ver la mercancía separada por colección y añadir perfumes directo en cada sección.
+- Subir o bajar el stock con los botones − / + sin abrir el formulario.
+- Escribir la descripción que se ve al abrir el perfume.
 - Crear, editar y eliminar perfumes.
 - Ocultar un producto sin borrarlo (casilla "Visible en la tienda").
 - Poner precio en dólares; se guarda en centavos automáticamente.
-- Poner una imagen opcional como URL `https://...` o como ruta `/img/foto.jpg`. Si usas rutas, pon las fotos en `public/img/`.
+- Subir la foto de cada perfume (botón 📷). Mientras no tenga foto se muestra un frasco ilustrado con el color que elijas.
+
+## Mi cuenta (contraseña y correo del admin)
+
+En **Admin → Mi cuenta** puedes:
+- **Registrar tu correo de administrador.** Pide tu contraseña actual para confirmar.
+- **Cambiar la contraseña** (mínimo 8 caracteres, con letras y números). Se guarda cifrada
+  con scrypt en la tabla `settings`; desde ese momento `ADMIN_PASSWORD` ya no se usa.
+
+**¿Olvidaste la contraseña?** En la pantalla de entrada da clic en *¿Olvidaste tu contraseña?*,
+escribe tu correo y te llega un link (vale 30 minutos y se usa una sola vez) para crear una nueva.
+El correo sale por Resend, así que necesitas `RESEND_API_KEY` configurada.
+
+> En `npm run local` no hace falta Resend: el link aparece en la terminal y en la misma pantalla.
+> Opcional: la variable `ADMIN_EMAIL` sirve como correo de recuperación mientras no registres uno en el panel.
+> Si te quedas sin acceso y sin correo: borra la fila `admin_password` de la tabla `settings`
+> (`DELETE FROM settings WHERE clave = 'admin_password';`) y vuelve a entrar con `ADMIN_PASSWORD`.
 
 ## 3. Credenciales de Square
 
@@ -74,7 +107,8 @@ Entra a `https://tudominio.com/admin.html` con tu `ADMIN_PASSWORD`. Desde ahí p
 | Variable | Valor |
 |---|---|
 | `NETLIFY_DATABASE_URL` | la crea Netlify DB sola (no la edites) |
-| `ADMIN_PASSWORD` | contraseña larga para el panel |
+| `ADMIN_PASSWORD` | contraseña inicial del panel (luego la cambias en Mi cuenta) |
+| `ADMIN_EMAIL` | *(opcional)* correo de recuperación inicial |
 | `SQUARE_ACCESS_TOKEN` | tu token |
 | `SQUARE_LOCATION_ID` | tu location ID |
 | `SQUARE_ENV` | `sandbox` (luego `production`) |
@@ -109,4 +143,5 @@ npx netlify-cli dev        # abre http://localhost:8888 (lee .env automáticamen
 - Los precios del checkout salen de la base de datos; el navegador solo manda IDs y cantidades.
 - Los productos ocultos no se pueden comprar.
 - El token de Square, la `DATABASE_URL` y la contraseña de admin solo viven en el servidor (variables de entorno).
-- El panel admin usa una sola contraseña. Usa una larga y única, y no la compartas.
+- El panel admin usa una sola contraseña, guardada cifrada (scrypt) cuando la cambias en Mi cuenta.
+- Los links de recuperación se guardan como hash, expiran en 30 minutos y se invalidan al usarse o al cambiar la contraseña.

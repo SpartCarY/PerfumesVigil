@@ -112,4 +112,18 @@ async function notificarPedido(p) {
   return ok;
 }
 
-module.exports = { notificarPedido, correoCliente, correoTienda };
+// Correo con el link para crear una contraseña nueva del panel admin.
+async function enviarRecuperacion(to, link, minutos) {
+  return enviarCorreo({
+    to,
+    subject: `Restablece tu contraseña — ${TIENDA}`,
+    html: marco(`
+      <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;margin:0 0 12px">Restablecer contraseña</h1>
+      <p style="color:#555;margin:0 0 20px">Alguien (probablemente tú) pidió cambiar la contraseña del panel de administración.
+      El link vale por ${minutos} minutos y solo se puede usar una vez.</p>
+      <p style="margin:24px 0"><a href="${esc(link)}" style="background:#3a2216;color:#f4ebdf;padding:13px 26px;border-radius:999px;text-decoration:none;display:inline-block">Crear contraseña nueva</a></p>
+      <p style="color:#888;font-size:13px">Si no fuiste tú, ignora este correo: tu contraseña no cambia.</p>`),
+  });
+}
+
+module.exports = { notificarPedido, correoCliente, correoTienda, enviarCorreo, enviarRecuperacion };

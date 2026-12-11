@@ -15,6 +15,7 @@ const PORT = Number(process.env.PORT) || 8888;
 if (fs.existsSync(path.join(ROOT, ".env"))) process.loadEnvFile(path.join(ROOT, ".env"));
 if (!process.env.ADMIN_PASSWORD) process.env.ADMIN_PASSWORD = "admin123";
 process.env.SITE_URL = process.env.SITE_URL || `http://localhost:${PORT}`;
+process.env.VIGIL_LOCAL = "1"; // permite ver el link de recuperación en pantalla (solo local)
 
 const urlDb = process.env.NETLIFY_DATABASE_URL || process.env.DATABASE_URL || "";
 const usaNeon = /^postgres(ql)?:\/\//.test(urlDb);
@@ -30,6 +31,7 @@ const funciones = {
   checkout: require(path.join(ROOT, "netlify/functions/checkout.js")).handler,
   orders: require(path.join(ROOT, "netlify/functions/orders.js")).handler,
   images: require(path.join(ROOT, "netlify/functions/images.js")).handler,
+  admin: require(path.join(ROOT, "netlify/functions/admin.js")).handler,
 };
 
 const TIPOS = {
@@ -41,7 +43,7 @@ const TIPOS = {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   try {
-    const m = url.pathname.match(/^\/api\/(products|checkout|orders|images)(\/.*)?$/);
+    const m = url.pathname.match(/^\/api\/(products|checkout|orders|images|admin)(\/.*)?$/);
     if (m) return await ejecutarFuncion(m[1], req, res, url);
     servirArchivo(url.pathname, res);
   } catch (e) {
@@ -50,7 +52,7 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, () => {
   console.log(`\n  Tienda:  http://localhost:${PORT}`);
-  console.log(`  Admin:   http://localhost:${PORT}/admin.html   (contraseña: ${process.env.ADMIN_PASSWORD === "admin123" ? "admin123" : "la de tu .env"})`);
+  console.log(`  Admin:   http://localhost:${PORT}/admin.html   (contraseña inicial: ${process.env.ADMIN_PASSWORD === "admin123" ? "admin123" : "la de tu .env"}; si la cambiaste, usa la nueva)`);
   console.log(`  Base:    ${usaNeon ? "Neon (DATABASE_URL)" : "archivo local .data/productos.json"}`);
   if (!process.env.SQUARE_ACCESS_TOKEN) console.log("  Pagos:   sin credenciales de Square — el botón de pagar mostrará un aviso");
   console.log("");
@@ -96,13 +98,38 @@ function instalarBaseLocal() {
   }
   const leer = () => JSON.parse(fs.readFileSync(archivo, "utf8"));
   const guardar = (lista) => fs.writeFileSync(archivo, JSON.stringify(lista, null, 2));
-  const publico = ({ id, nombre, notas, categoria, ml, precio, color, imagen, stock = 0, activo }) =>
-    ({ id, nombre, notas, categoria, ml, precio, color, imagen, stock, activo });
+  const publico = ({ id, nombre, notas, descripcion = "", categoria, ml, precio, color, imagen, stock = 0, activo }) =>
+    ({ id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo });
+
+  // Ajustes (contraseña cifrada, correo del admin…) en .data/ajustes.json
+  const archivoAjustes = path.join(ROOT, ".data/ajustes.json");
+  const leerAjustes = () => (fs.existsSync(archivoAjustes) ? JSON.parse(fs.readFileSync(archivoAjustes, "utf8")) : {});
+  const guardarAjustes = (a) => fs.writeFileSync(archivoAjustes, JSON.stringify(a, null, 2));
+
+  // Migración local (una vez): perfumes de niño y descripciones del catálogo inicial
+  const migrar = () => {
+    const a = leerAjustes();
+    if (a.catalogo_v2) return;
+    const lista = leer();
+    for (const raw of require("./productos-iniciales.json")) {
+      const actual = lista.find((p) => p.id === raw.id);
+      if (actual) { if (!actual.descripcion && raw.descripcion) actual.descripcion = raw.descripcion; }
+      else if (raw.categoria === "nino") {
+        const { producto } = real.validar(raw);
+        lista.push(publico({ id: raw.id, ...producto }));
+      }
+    }
+    guardar(lista);
+    guardarAjustes({ ...a, catalogo_v2: "1" });
+  };
 
   const local = {
     ...real,
     crearTabla: async () => {},
-    asegurarEsquema: async () => {},
+    asegurarEsquema: async () => migrar(),
+    obtenerAjuste: async (clave) => leerAjustes()[clave] ?? null,
+    guardarAjuste: async (clave, valor) => guardarAjustes({ ...leerAjustes(), [clave]: valor }),
+    borrarAjuste: async (clave) => { const a = leerAjustes(); delete a[clave]; guardarAjustes(a); },
     descontarStock: async (lineas) => {
       const lista = leer();
       const ok = lineas.every((l) => { const p = lista.find((x) => x.id === l.id); return p && p.activo && (p.stock ?? 0) >= l.qty; });

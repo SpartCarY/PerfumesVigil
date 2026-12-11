@@ -7,7 +7,7 @@ const { json, esAdmin } = require("./lib/http");
 const { ESTATUS, folio } = require("./lib/pedidos");
 
 exports.handler = async (event) => {
-  if (!esAdmin(event)) return json(401, { error: "No autorizado" });
+  if (!(await esAdmin(event))) return json(401, { error: "No autorizado" });
 
   const partes = (event.path || "").split("/").filter(Boolean);
   const i = partes.lastIndexOf("orders");

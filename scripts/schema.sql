@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS products (
   id             TEXT PRIMARY KEY,
   nombre         TEXT NOT NULL,
   notas          TEXT NOT NULL DEFAULT '',
-  categoria      TEXT NOT NULL CHECK (categoria IN ('mujer', 'hombre', 'unisex')),
+  descripcion    TEXT NOT NULL DEFAULT '',
+  categoria      TEXT NOT NULL CONSTRAINT products_categoria_check CHECK (categoria IN ('mujer', 'hombre', 'nino', 'unisex')),
   ml             INTEGER NOT NULL CHECK (ml > 0),
   precio         INTEGER NOT NULL CHECK (precio > 0),  -- en centavos: 8900 = $89.00
   color          TEXT NOT NULL DEFAULT '#c8b89a',
@@ -20,6 +21,17 @@ CREATE TABLE IF NOT EXISTS products (
 -- Si tu tabla es anterior al stock:
 ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 10 CHECK (stock >= 0);
 ALTER TABLE products ALTER COLUMN stock SET DEFAULT 0;
+-- Si tu tabla es anterior a la descripción y a la categoría Niño:
+ALTER TABLE products ADD COLUMN IF NOT EXISTS descripcion TEXT NOT NULL DEFAULT '';
+ALTER TABLE products DROP CONSTRAINT IF EXISTS products_categoria_check;
+ALTER TABLE products ADD CONSTRAINT products_categoria_check CHECK (categoria IN ('mujer', 'hombre', 'nino', 'unisex'));
+
+-- ===== Ajustes (contraseña cifrada del admin, correo de recuperación) =====
+CREATE TABLE IF NOT EXISTS settings (
+  clave          TEXT PRIMARY KEY,
+  valor          TEXT NOT NULL,
+  actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
 -- ===== Fotos de productos (subidas desde el admin) =====
 CREATE TABLE IF NOT EXISTS images (
@@ -72,7 +84,11 @@ INSERT INTO products (id, nombre, notas, categoria, ml, precio, color, stock) VA
   ('higo-verde', 'Higo Verde', 'Higo, hoja de higuera, leche de coco', 'unisex', 100, 7100, '#8aa36b', 10),
   ('te-matcha', 'Té Matcha', 'Matcha, jazmín, cedro blanco', 'unisex', 50, 5600, '#9bb07a', 10),
   ('ambar-solar', 'Ámbar Solar', 'Ámbar, benjuí, flor de tiaré', 'unisex', 100, 8800, '#d99a3c', 10),
-  ('lluvia-de-pimienta', 'Lluvia de Pimienta', 'Pimienta rosa, iris, pachulí', 'unisex', 75, 8100, '#9c4a5a', 10)
+  ('lluvia-de-pimienta', 'Lluvia de Pimienta', 'Pimienta rosa, iris, pachulí', 'unisex', 75, 8100, '#9c4a5a', 10),
+  ('nube-de-algodon', 'Nube de Algodón', 'Algodón de azúcar, pera, almizcle suave', 'nino', 50, 3900, '#f3b6c8', 10),
+  ('pequeno-explorador', 'Pequeño Explorador', 'Manzana verde, menta, madera blanca', 'nino', 50, 3900, '#7cc4a4', 10),
+  ('burbujas-de-mar', 'Burbujas de Mar', 'Brisa marina, limón, talco', 'nino', 50, 3600, '#8cc8e8', 10),
+  ('dulce-travesura', 'Dulce Travesura', 'Fresa, vainilla, galleta', 'nino', 50, 3600, '#f2a65a', 10)
 ON CONFLICT (id) DO NOTHING;
 
 -- Verificación

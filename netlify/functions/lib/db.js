@@ -14,7 +14,8 @@ function db() {
   return client;
 }
 
-const CATEGORIAS = ["mujer", "hombre", "unisex"];
+// "nino" se muestra como "Niño" en la tienda (el id va sin ñ para URLs y SQL)
+const CATEGORIAS = ["mujer", "hombre", "nino", "unisex"];
 
 async function crearTabla() {
   const sql = db();
@@ -23,7 +24,8 @@ async function crearTabla() {
       id             TEXT PRIMARY KEY,
       nombre         TEXT NOT NULL,
       notas          TEXT NOT NULL DEFAULT '',
-      categoria      TEXT NOT NULL CHECK (categoria IN ('mujer', 'hombre', 'unisex')),
+      descripcion    TEXT NOT NULL DEFAULT '',
+      categoria      TEXT NOT NULL CONSTRAINT products_categoria_check CHECK (categoria IN ('mujer', 'hombre', 'nino', 'unisex')),
       ml             INTEGER NOT NULL CHECK (ml > 0),
       precio         INTEGER NOT NULL CHECK (precio > 0),
       color          TEXT NOT NULL DEFAULT '#c8b89a',
@@ -73,31 +75,50 @@ async function crearTablaPedidos() {
   await sql`CREATE INDEX IF NOT EXISTS orders_email_fecha ON orders (lower(email), creado_en)`;
 }
 
-// Prepara la base: crea la tabla de pedidos si falta y, si la tabla de
-// productos no existe, la crea y carga el catálogo inicial. Si ya existe no
-// toca nada (aunque esté vacía a propósito). Una vez por instancia de la función.
+// Ajustes de la tienda (contraseña de admin, correo de recuperación, etc.)
+async function crearTablaAjustes() {
+  await db()`
+    CREATE TABLE IF NOT EXISTS settings (
+      clave          TEXT PRIMARY KEY,
+      valor          TEXT NOT NULL,
+      actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+}
+
+async function obtenerAjuste(clave) {
+  const [row] = await db()`SELECT valor FROM settings WHERE clave = ${clave}`;
+  return row ? row.valor : null;
+}
+
+async function guardarAjuste(clave, valor) {
+  await db()`
+    INSERT INTO settings (clave, valor) VALUES (${clave}, ${valor})
+    ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor, actualizado_en = now()`;
+}
+
+async function borrarAjuste(clave) {
+  await db()`DELETE FROM settings WHERE clave = ${clave}`;
+}
+
+// Prepara la base: crea las tablas que falten y, si la tabla de productos no
+// existe, la crea y carga el catálogo inicial. Si ya existe solo aplica las
+// migraciones (categoría Niño, descripción). Una vez por instancia de la función.
 let esquemaListo;
 function asegurarEsquema() {
   if (!esquemaListo) {
     esquemaListo = (async () => {
       await crearTablaPedidos();
       await crearTablaImagenes();
+      await crearTablaAjustes();
       const [{ existe }] = await db()`SELECT to_regclass('public.products') IS NOT NULL AS existe`;
       if (existe) {
-        // Migración: tablas creadas antes de existir el stock reciben 10 piezas
-        // por producto; los productos nuevos empiezan en 0.
-        await db()`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 10 CHECK (stock >= 0)`;
-        await db()`ALTER TABLE products ALTER COLUMN stock SET DEFAULT 0`;
-        return;
+        await migrarProductos();
+      } else {
+        await crearTabla();
+        for (const raw of productosIniciales) await insertarInicial(raw);
+        await guardarAjuste("catalogo_v2", "1");
+        console.log(`Base de datos inicializada con ${productosIniciales.length} productos`);
       }
-      await crearTabla();
-      for (const raw of productosIniciales) {
-        const { producto, error } = validar(raw);
-        if (error) continue;
-        producto.id = slug(raw.id || producto.nombre);
-        await crear(producto);
-      }
-      console.log(`Base de datos inicializada con ${productosIniciales.length} productos`);
     })().catch((e) => {
       esquemaListo = null; // reintentar en la siguiente petición
       throw e;
@@ -106,16 +127,49 @@ function asegurarEsquema() {
   return esquemaListo;
 }
 
+async function insertarInicial(raw) {
+  const { producto, error } = validar(raw);
+  if (error) return;
+  producto.id = slug(raw.id || producto.nombre);
+  await crear(producto);
+}
+
+async function migrarProductos() {
+  const sql = db();
+  // Stock (tablas anteriores al stock reciben 10 piezas por producto)
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 10 CHECK (stock >= 0)`;
+  await sql`ALTER TABLE products ALTER COLUMN stock SET DEFAULT 0`;
+  // Descripción larga para la ficha del producto
+  await sql`ALTER TABLE products ADD COLUMN IF NOT EXISTS descripcion TEXT NOT NULL DEFAULT ''`;
+  // Categoría "nino": reemplaza la regla CHECK vieja solo si todavía no la incluye
+  const reglas = await sql`
+    SELECT conname, pg_get_constraintdef(oid) AS def FROM pg_constraint
+    WHERE conrelid = 'products'::regclass AND contype = 'c' AND pg_get_constraintdef(oid) LIKE '%categoria%'`;
+  if (!reglas.some((r) => r.def.includes("nino"))) {
+    for (const r of reglas) await sql.query(`ALTER TABLE products DROP CONSTRAINT "${r.conname.replace(/"/g, "")}"`);
+    await sql`ALTER TABLE products ADD CONSTRAINT products_categoria_check CHECK (categoria IN ('mujer', 'hombre', 'nino', 'unisex'))`;
+  }
+  // Una sola vez: agrega los perfumes de niño de ejemplo y las descripciones
+  // de los perfumes iniciales (sin tocar lo que ya hayas editado).
+  if (!(await obtenerAjuste("catalogo_v2"))) {
+    for (const raw of productosIniciales.filter((p) => p.categoria === "nino")) await insertarInicial(raw);
+    for (const raw of productosIniciales) {
+      if (raw.descripcion) await sql`UPDATE products SET descripcion = ${raw.descripcion} WHERE id = ${raw.id} AND descripcion = ''`;
+    }
+    await guardarAjuste("catalogo_v2", "1");
+  }
+}
+
 
 async function listar({ incluirInactivos = false } = {}) {
   const sql = db();
   return incluirInactivos
-    ? sql`SELECT id, nombre, notas, categoria, ml, precio, color, imagen, stock, activo FROM products ORDER BY creado_en`
-    : sql`SELECT id, nombre, notas, categoria, ml, precio, color, imagen, stock, activo FROM products WHERE activo ORDER BY creado_en`;
+    ? sql`SELECT id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo FROM products ORDER BY creado_en`
+    : sql`SELECT id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo FROM products WHERE activo ORDER BY creado_en`;
 }
 
 async function obtener(id) {
-  const [row] = await db()`SELECT id, nombre, notas, categoria, ml, precio, color, imagen, stock, activo FROM products WHERE id = ${id}`;
+  const [row] = await db()`SELECT id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo FROM products WHERE id = ${id}`;
   return row || null;
 }
 
@@ -125,21 +179,21 @@ async function obtenerVarios(ids) {
 
 async function crear(p) {
   const [row] = await db()`
-    INSERT INTO products (id, nombre, notas, categoria, ml, precio, color, imagen, stock, activo)
+    INSERT INTO products (id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo)
     VALUES (${p.id}, ${p.nombre}, ${p.notas}, ${p.categoria}, ${p.ml}, ${p.precio}, ${p.color}, ${p.imagen}, ${p.stock}, ${p.activo})
     ON CONFLICT (id) DO NOTHING
-    RETURNING id, nombre, notas, categoria, ml, precio, color, imagen, stock, activo`;
+    RETURNING id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo`;
   return row || null; // null = ya existía
 }
 
 async function actualizar(id, p) {
   const [row] = await db()`
     UPDATE products SET
-      nombre = ${p.nombre}, notas = ${p.notas}, categoria = ${p.categoria}, ml = ${p.ml},
+      nombre = ${p.nombre}, notas = ${p.notas}, descripcion = ${p.descripcion}, categoria = ${p.categoria}, ml = ${p.ml},
       precio = ${p.precio}, color = ${p.color}, imagen = ${p.imagen}, stock = ${p.stock}, activo = ${p.activo},
       actualizado_en = now()
     WHERE id = ${id}
-    RETURNING id, nombre, notas, categoria, ml, precio, color, imagen, stock, activo`;
+    RETURNING id, nombre, notas, descripcion, categoria, ml, precio, color, imagen, stock, activo`;
   return row || null;
 }
 
@@ -153,6 +207,7 @@ function validar(body) {
   const b = body || {};
   const nombre = String(b.nombre || "").trim();
   const notas = String(b.notas || "").trim();
+  const descripcion = String(b.descripcion || "").trim();
   const ml = Number(b.ml);
   const precio = Number(b.precio);
   const color = String(b.color || "#c8b89a").trim();
@@ -162,6 +217,7 @@ function validar(body) {
   if (!nombre || nombre.length > 80) return { error: "El nombre es obligatorio (máx. 80 caracteres)" };
   if (!Number.isInteger(stock) || stock < 0 || stock > 100000) return { error: "El stock debe ser un número entero (0 o más)" };
   if (notas.length > 200) return { error: "Las notas no pueden pasar de 200 caracteres" };
+  if (descripcion.length > 1200) return { error: "La descripción no puede pasar de 1200 caracteres" };
   if (!CATEGORIAS.includes(b.categoria)) return { error: "Categoría inválida" };
   if (!Number.isInteger(ml) || ml < 1 || ml > 1000) return { error: "Mililitros inválidos" };
   if (!Number.isInteger(precio) || precio < 1 || precio > 10_000_000) return { error: "Precio inválido" };
@@ -169,7 +225,7 @@ function validar(body) {
   if (imagen && !/^(https:\/\/|\/)[^\s"'<>]+$/.test(imagen)) return { error: "La imagen debe ser una URL https:// o una ruta /img/..." };
 
   return {
-    producto: { nombre, notas, categoria: b.categoria, ml, precio, color, imagen, stock, activo: b.activo !== false },
+    producto: { nombre, notas, descripcion, categoria: b.categoria, ml, precio, color, imagen, stock, activo: b.activo !== false },
   };
 }
 
@@ -271,6 +327,7 @@ async function actualizarEstatus(id, estatus) {
 }
 
 module.exports = {
+  CATEGORIAS, obtenerAjuste, guardarAjuste, borrarAjuste, crearTablaAjustes,
   db, crearTabla, crearTablaPedidos, asegurarEsquema, listar, obtener, obtenerVarios, crear, actualizar, eliminar, validar, slug,
   crearPedido, contarPedidosRecientes, guardarPagoUrl, marcarCorreoEnviado, listarPedidos, obtenerPedido, actualizarEstatus,
   descontarStock, reponerStock, guardarImagen, obtenerImagen, eliminarImagen, crearTablaImagenes,
